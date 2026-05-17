@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>JustBinary — Admin Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080c10;
+    --surface: #0f1419;
+    --card: #141b22;
+    --border: #1e2d3d;
+    --accent: #00e5ff;
+    --green: #00ff87;
+    --red: #ff3d57;
+    --text: #e8f4f8;
+    --muted: #5a7a8a;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image:
+      radial-gradient(ellipse at 15% 30%, rgba(0,229,255,0.07) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 70%, rgba(0,255,135,0.05) 0%, transparent 55%);
+    overflow: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .container {
+    width: 100%; max-width: 420px;
+    padding: 24px; position: relative; z-index: 1;
+    animation: fadeUp 0.5s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .logo-area { text-align: center; margin-bottom: 36px; }
+  .logo-icon {
+    width: 52px; height: 52px;
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; margin-bottom: 14px;
+    box-shadow: 0 0 24px rgba(0,229,255,0.15);
+    animation: glowPulse 3s ease infinite;
+  }
+  @keyframes glowPulse {
+    0%,100% { box-shadow: 0 0 24px rgba(0,229,255,0.15); }
+    50%      { box-shadow: 0 0 36px rgba(0,229,255,0.3); }
+  }
+  .logo-name { font-size: 1.5rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; display: block; }
+  .logo-sub  { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 2.5px; text-transform: uppercase; margin-top: 4px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 36px 32px; position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+  .card-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+  .card-title span { color: var(--accent); }
+  .card-desc { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-bottom: 28px; }
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block; font-family: var(--mono); font-size: 0.68rem;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 1.2px; margin-bottom: 7px;
+  }
+  .input-wrap { position: relative; }
+  .input-icon {
+    position: absolute; left: 14px; top: 50%;
+    transform: translateY(-50%); font-size: 0.9rem; opacity: 0.4; pointer-events: none;
+  }
+  input {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); color: var(--text);
+    padding: 13px 14px 13px 40px; border-radius: 11px;
+    font-family: var(--mono); font-size: 0.88rem;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,255,0.08); }
+  input::placeholder { color: var(--muted); }
+  .toggle-pw {
+    position: absolute; right: 14px; top: 50%;
+    transform: translateY(-50%); background: none; border: none;
+    color: var(--muted); cursor: pointer; font-size: 0.9rem; padding: 0; transition: color 0.2s;
+  }
+  .toggle-pw:hover { color: var(--accent); }
+  .error-box {
+    background: rgba(255,61,87,0.08); border: 1px solid rgba(255,61,87,0.25);
+    border-radius: 10px; padding: 11px 14px; color: var(--red);
+    font-family: var(--mono); font-size: 0.78rem; margin-bottom: 18px;
+    display: none; align-items: center; gap: 8px;
+  }
+  .error-box.show { display: flex; }
+  .btn-login {
+    width: 100%; background: var(--accent); color: var(--bg);
+    border: none; border-radius: 11px; padding: 14px;
+    font-family: var(--font); font-weight: 800; font-size: 0.9rem;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 4px;
+  }
+  .btn-login:hover:not(:disabled) { background: #33eaff; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,255,0.25); }
+  .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-spinner {
+    display: none; width: 16px; height: 16px;
+    border: 2px solid rgba(8,12,16,0.3); border-top-color: var(--bg);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .btn-login.loading .btn-text { display: none; }
+  .btn-login.loading .btn-spinner { display: block; }
+  .divider {
+    text-align: center; font-family: var(--mono); font-size: 0.68rem;
+    color: var(--muted); margin: 22px 0 18px; position: relative;
+  }
+  .divider::before, .divider::after {
+    content: ''; position: absolute; top: 50%;
+    width: calc(50% - 30px); height: 1px; background: var(--border);
+  }
+  .divider::before { left: 0; }
+  .divider::after  { right: 0; }
+  .back-link {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    color: var(--muted); font-family: var(--mono); font-size: 0.75rem;
+    text-decoration: none; transition: color 0.2s;
+  }
+  .back-link:hover { color: var(--accent); }
+  .security-badge {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 24px; font-family: var(--mono); font-size: 0.65rem;
+    color: var(--muted); letter-spacing: 0.5px;
+  }
+  .lock-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 5px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo-area">
+    <div class="logo-icon">⬡</div>
+    <span class="logo-name">JustBinary</span>
+    <div class="logo-sub">Admin Console</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Admin <span>Sign In</span></div>
+    <div class="card-desc">Restricted access — authorized personnel only</div>
+    <div class="error-box" id="errorBox">
+      <span>⚠</span><span id="errorMsg">Invalid credentials</span>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <div class="input-wrap">
+        <span class="input-icon">✉</span>
+        <input type="email" id="email" placeholder="admin@justbinary.com" autocomplete="email"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"/>
+        <button class="toggle-pw" type="button" onclick="togglePw()" id="toggleBtn">👁</button>
+      </div>
+    </div>
+    <button class="btn-login" id="loginBtn" onclick="doAdminLogin()">
+      <span class="btn-text">Sign In as Admin →</span>
+      <span class="btn-spinner"></span>
+    </button>
+    <div class="divider">or</div>
+    <a href="login.html" class="back-link">← Back to user login</a>
+  </div>
+  <div class="security-badge">
+    <div class="lock-dot"></div>
+    Secured · JWT Auth · TLS Encrypted
+  </div>
+</div>
+<script>
+  const BASE = 'https://bestbinary-production.up.railway.app';
+
+  function togglePw() {
+    const input = document.getElementById('password');
+    const btn   = document.getElementById('toggleBtn');
+    input.type  = input.type === 'password' ? 'text' : 'password';
+    btn.textContent = input.type === 'password' ? '👁' : '🙈';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    document.getElementById('errorMsg').textContent = msg;
+    box.classList.add('show');
+  }
+
+  function hideError() {
+    document.getElementById('errorBox').classList.remove('show');
+  }
+
+  async function doAdminLogin() {
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    const btn      = document.getElementById('loginBtn');
+    hideError();
+    if (!email || !password) { showError('Please enter your email and password.'); return; }
+    btn.classList.add('loading');
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${BASE}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Login failed');
+
+      const token = data.token || data.accessToken || data.jwt;
+
+      let role = '';
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        role = payload.role || payload.roles || payload.authorities || '';
+      } catch(e) {}
+
+      const isAdmin = role.toString().includes('ADMIN');
+      if (!isAdmin) throw new Error('Access denied — you do not have admin privileges.');
+
+      localStorage.setItem('jb_token', token);
+      localStorage.setItem('jb_user', JSON.stringify({ email, role }));
+      window.location.href = 'admin.html';
+
+    } catch (e) {
+      showError(e.message || 'Something went wrong. Try again.');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doAdminLogin(); });
+
+  (function () {
+    const token = localStorage.getItem('jb_token');
+    const user  = JSON.parse(localStorage.getItem('jb_user') || '{}');
+    if (token && user?.role?.includes('ADMIN')) window.location.href = 'admin.html';
+  })();
+</script>
+</body>
+</html>

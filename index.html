@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JustBinary – Trade Smarter. Win Bigger.</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="api.js"></script>
+  <style>
+    :root {
+      --gold: #FFB800;
+      --gold-bright: #FFD700;
+      --gold-dim: #CC8800;
+      --bg: #0a0a0b;
+      --bg2: #111114;
+      --bg3: #18181d;
+      --text: #e8e8ec;
+      --muted: #888896;
+      --green: #00e676;
+      --red: #ff1744;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: .4;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(10,10,11,.85);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,184,0,.12);
+    }
+    .nav-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem; font-weight: 900;
+      letter-spacing: .06em; color: #fff;
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--gold); }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-family: 'Rajdhani', sans-serif; font-size: .95rem; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-login {
+      background: transparent;
+      border: 1px solid rgba(255,184,0,.4);
+      color: var(--gold);
+      padding: 9px 22px; border-radius: 4px;
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: .9rem; letter-spacing: .1em; text-transform: uppercase;
+      text-decoration: none; cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    .nav-login:hover { background: rgba(255,184,0,.07); border-color: var(--gold); }
+    .nav-cta {
+      background: var(--gold); color: #000;
+      padding: 10px 26px; border-radius: 4px;
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: .9rem; letter-spacing: .1em; text-transform: uppercase;
+      text-decoration: none; cursor: pointer;
+      transition: background .2s, transform .15s;
+      border: none;
+    }
+    .nav-cta:hover { background: var(--gold-bright); transform: translateY(-1px); }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 120px 48px 80px;
+      position: relative; overflow: hidden;
+    }
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,184,0,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,184,0,.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      animation: gridPan 20s linear infinite;
+    }
+    @keyframes gridPan {
+      0%   { background-position: 0 0; }
+      100% { background-position: 60px 60px; }
+    }
+    .hero-glow {
+      position: absolute;
+      width: 700px; height: 700px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,184,0,.12) 0%, transparent 70%);
+      top: -100px; left: -200px; pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,184,0,.1);
+      border: 1px solid rgba(255,184,0,.35);
+      border-radius: 4px; padding: 6px 16px;
+      font-family: 'Rajdhani', sans-serif; font-size: .8rem; font-weight: 700;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--gold);
+      margin-bottom: 28px; width: fit-content;
+      animation: fadeUp .6s ease both;
+    }
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(3rem, 8vw, 6.5rem);
+      font-weight: 900; line-height: 1.0;
+      letter-spacing: -.01em; max-width: 800px;
+      animation: fadeUp .7s .1s ease both;
+    }
+    h1 .gold { color: var(--gold); }
+    h1 .outline { -webkit-text-stroke: 2px var(--gold); color: transparent; }
+    .hero-sub {
+      margin-top: 28px; font-size: 1.05rem; color: var(--muted);
+      max-width: 520px; line-height: 1.7;
+      animation: fadeUp .7s .2s ease both;
+    }
+    .hero-actions {
+      margin-top: 40px;
+      display: flex; align-items: center; gap: 20px;
+      animation: fadeUp .7s .3s ease both;
+    }
+    .btn-primary {
+      background: var(--gold); color: #000; border: none; cursor: pointer;
+      padding: 16px 38px; border-radius: 4px;
+      font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+      font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 0 30px rgba(255,184,0,.3);
+      text-decoration: none; display: inline-block;
+    }
+    .btn-primary:hover {
+      background: var(--gold-bright); transform: translateY(-2px);
+      box-shadow: 0 0 50px rgba(255,215,0,.45);
+    }
+    .btn-ghost {
+      background: transparent; border: 1px solid rgba(255,184,0,.4);
+      color: var(--gold); cursor: pointer;
+      padding: 15px 32px; border-radius: 4px;
+      font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+      font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      transition: border-color .2s, background .2s;
+      text-decoration: none; display: inline-block;
+    }
+    .btn-ghost:hover { border-color: var(--gold); background: rgba(255,184,0,.07); }
+
+    /* STATS */
+    .stats-strip {
+      display: flex; flex-wrap: wrap; gap: 0;
+      border-top: 1px solid rgba(255,184,0,.12);
+      border-bottom: 1px solid rgba(255,184,0,.12);
+      margin-top: 72px;
+      animation: fadeUp .7s .4s ease both;
+    }
+    .stat { flex: 1; min-width: 140px; padding: 28px 40px; border-right: 1px solid rgba(255,184,0,.1); }
+    .stat:last-child { border-right: none; }
+    .stat-val { font-family: 'Orbitron', sans-serif; font-size: 2.2rem; font-weight: 700; color: var(--gold); line-height: 1; }
+    .stat-label { font-size: .75rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 6px; font-family: 'Rajdhani', sans-serif; font-weight: 600; }
+
+    /* TICKER */
+    .ticker-wrap {
+      background: var(--bg2);
+      border-top: 1px solid rgba(255,184,0,.08);
+      border-bottom: 1px solid rgba(255,184,0,.08);
+      overflow: hidden; padding: 12px 0;
+    }
+    .ticker-track { display: flex; gap: 0; animation: tickerScroll 28s linear infinite; width: max-content; }
+    .ticker-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 40px;
+      font-family: 'Rajdhani', sans-serif; font-size: .95rem; font-weight: 600;
+      border-right: 1px solid rgba(255,255,255,.06); white-space: nowrap;
+    }
+    .ticker-pair { color: var(--text); letter-spacing: .06em; }
+    .ticker-price { color: var(--muted); }
+    .ticker-up { color: var(--green); }
+    .ticker-down { color: var(--red); }
+    @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+    /* SECTIONS */
+    section { padding: 100px 48px; }
+    .section-label { font-family: 'Rajdhani', sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; }
+    .section-title { font-family: 'Orbitron', sans-serif; font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 700; color: #fff; max-width: 600px; line-height: 1.15; }
+    .section-title span { color: var(--gold); }
+
+    /* FEATURES */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1px; margin-top: 64px;
+      border: 1px solid rgba(255,184,0,.1);
+      background: rgba(255,184,0,.08);
+    }
+    .feature-card { background: var(--bg2); padding: 40px 36px; transition: background .25s; position: relative; overflow: hidden; }
+    .feature-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
+    .feature-card:hover { background: var(--bg3); }
+    .feature-card:hover::after { transform: scaleX(1); }
+    .feature-icon { font-size: 2rem; margin-bottom: 20px; display: block; }
+    .feature-title { font-family: 'Rajdhani', sans-serif; font-size: 1.15rem; font-weight: 700; letter-spacing: .05em; color: #fff; margin-bottom: 12px; }
+    .feature-desc { color: var(--muted); font-size: .9rem; line-height: 1.65; }
+
+    /* HOW IT WORKS */
+    .how-bg { background: var(--bg2); }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; margin-top: 64px; }
+    .step { position: relative; padding-top: 20px; }
+    .step-num { font-family: 'Orbitron', sans-serif; font-size: 3.5rem; font-weight: 900; color: rgba(255,184,0,.12); line-height: 1; margin-bottom: 20px; display: block; }
+    .step-title { font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--gold); margin-bottom: 10px; letter-spacing: .04em; }
+    .step-desc { color: var(--muted); font-size: .9rem; line-height: 1.6; }
+
+    /* CHART DEMO */
+    .chart-section { background: var(--bg); }
+    .chart-container { margin-top: 60px; border: 1px solid rgba(255,184,0,.15); border-radius: 8px; background: var(--bg2); overflow: hidden; }
+    .chart-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; border-bottom: 1px solid rgba(255,184,0,.1); }
+    .chart-pair { font-family: 'Orbitron', sans-serif; font-size: 1rem; font-weight: 700; }
+    .chart-price-badge { background: rgba(0,230,118,.12); border: 1px solid rgba(0,230,118,.3); color: var(--green); padding: 6px 14px; border-radius: 4px; font-family: 'Rajdhani', sans-serif; font-size: .95rem; font-weight: 700; }
+    .chart-tabs { display: flex; gap: 2px; }
+    .chart-tab { padding: 6px 14px; border-radius: 3px; font-family: 'Rajdhani', sans-serif; font-size: .82rem; font-weight: 700; cursor: pointer; color: var(--muted); transition: all .2s; }
+    .chart-tab.active { background: rgba(255,184,0,.15); color: var(--gold); }
+    canvas#liveChart { width: 100% !important; }
+    .trade-panel { display: grid; grid-template-columns: 1fr 320px; gap: 0; }
+    .trade-form { padding: 28px; border-left: 1px solid rgba(255,184,0,.1); }
+    .trade-form-title { font-family: 'Rajdhani', sans-serif; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+    .input-group { margin-bottom: 16px; }
+    .input-label { display: block; font-size: .78rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; font-family: 'Rajdhani', sans-serif; font-weight: 600; }
+    .input-field { width: 100%; background: rgba(255,255,255,.04); border: 1px solid rgba(255,184,0,.2); border-radius: 4px; padding: 11px 14px; color: #fff; font-size: .95rem; font-family: 'Rajdhani', sans-serif; font-weight: 600; outline: none; transition: border-color .2s; }
+    .input-field:focus { border-color: var(--gold); }
+    .direction-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .btn-up { background: rgba(0,230,118,.12); border: 1px solid rgba(0,230,118,.35); color: var(--green); padding: 14px; border-radius: 4px; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; transition: background .2s; }
+    .btn-up:hover { background: rgba(0,230,118,.22); }
+    .btn-down { background: rgba(255,23,68,.1); border: 1px solid rgba(255,23,68,.3); color: var(--red); padding: 14px; border-radius: 4px; cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; transition: background .2s; }
+    .btn-down:hover { background: rgba(255,23,68,.2); }
+
+    /* TESTIMONIALS */
+    .testimonials-bg { background: var(--bg2); }
+    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 60px; }
+    .testimonial { background: var(--bg3); border: 1px solid rgba(255,184,0,.1); border-radius: 8px; padding: 32px; transition: border-color .2s, transform .2s; }
+    .testimonial:hover { border-color: rgba(255,184,0,.3); transform: translateY(-3px); }
+    .test-stars { color: var(--gold); font-size: 1rem; margin-bottom: 16px; letter-spacing: 2px; }
+    .test-quote { color: var(--muted); font-size: .93rem; line-height: 1.65; margin-bottom: 24px; }
+    .test-author { display: flex; align-items: center; gap: 14px; }
+    .test-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--gold-dim), var(--gold)); display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif; font-size: .8rem; font-weight: 700; color: #000; }
+    .test-name { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: .95rem; }
+    .test-loc { color: var(--muted); font-size: .78rem; }
+
+    /* CTA BANNER */
+    .cta-banner { padding: 100px 48px; background: linear-gradient(135deg, rgba(255,184,0,.08) 0%, rgba(10,10,11,0) 60%); border-top: 1px solid rgba(255,184,0,.12); border-bottom: 1px solid rgba(255,184,0,.12); text-align: center; position: relative; overflow: hidden; }
+    .cta-banner::before { content: 'JUSTBINARY'; position: absolute; font-family: 'Orbitron', sans-serif; font-size: 16vw; font-weight: 900; color: rgba(255,184,0,.025); white-space: nowrap; pointer-events: none; top: 50%; left: 50%; transform: translate(-50%,-50%); letter-spacing: .05em; }
+    .cta-banner h2 { font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 5vw, 4rem); font-weight: 900; color: #fff; margin-bottom: 20px; position: relative; }
+    .cta-banner h2 span { color: var(--gold); }
+    .cta-banner p { color: var(--muted); max-width: 460px; margin: 0 auto 40px; font-size: 1rem; line-height: 1.7; }
+    .cta-row { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+    /* FOOTER */
+    footer { padding: 48px; border-top: 1px solid rgba(255,184,0,.1); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+    .footer-logo { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; font-weight: 900; color: #fff; }
+    .footer-logo span { color: var(--gold); }
+    .footer-links { display: flex; gap: 28px; list-style: none; flex-wrap: wrap; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: .88rem; transition: color .2s; }
+    .footer-links a:hover { color: var(--gold); }
+    .footer-note { color: rgba(136,136,150,.5); font-size: .78rem; width: 100%; margin-top: 24px; line-height: 1.5; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+    .reveal { opacity: 0; transform: translateY(32px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* TOAST */
+    #toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(16px); background: rgba(10,10,11,.96); backdrop-filter: blur(20px); border: 1px solid var(--green); color: var(--text); padding: 12px 24px; border-radius: 30px; font-weight: 600; font-size: 13px; opacity: 0; transition: all .3s; z-index: 9999; pointer-events: none; white-space: nowrap; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { display: none; }
+      .hero { padding: 100px 20px 60px; }
+      section { padding: 70px 20px; }
+      .trade-panel { grid-template-columns: 1fr; }
+      .trade-form { border-left: none; border-top: 1px solid rgba(255,184,0,.1); }
+      footer { padding: 32px 20px; }
+      .cta-banner { padding: 70px 20px; }
+      .stats-strip { flex-direction: column; }
+      .stat { border-right: none; border-bottom: 1px solid rgba(255,184,0,.1); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="index.html">JUST<span>BINARY</span></a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#trade">Trade Live</a></li>
+    <li><a href="#reviews">Reviews</a></li>
+  </ul>
+  <div class="nav-right">
+    <a class="nav-login" href="login.html">Login</a>
+    <a class="nav-cta" href="login.html?tab=register">Start Trading</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-badge">◆ Live Binary Trading Platform</div>
+  <h1>Trade <span class="gold">Smarter.</span><br>Win <span class="outline">Bigger.</span></h1>
+  <p class="hero-sub">
+    JustBinary gives you lightning-fast binary options trading with real-time charts,
+    instant deposits via M-Pesa, and a secure wallet — all in one place.
+  </p>
+  <div class="hero-actions">
+    <a class="btn-primary" href="login.html?tab=register">Open Free Account</a>
+    <a class="btn-ghost" href="#how">See How It Works</a>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat"><div class="stat-val">92%</div><div class="stat-label">Max Payout</div></div>
+    <div class="stat"><div class="stat-val">60s</div><div class="stat-label">Min Expiry</div></div>
+    <div class="stat"><div class="stat-val">24/7</div><div class="stat-label">Live Markets</div></div>
+    <div class="stat"><div class="stat-val">$0.01</div><div class="stat-label">Min Deposit</div></div>
+    <div class="stat"><div class="stat-val" id="liveTraders">12,847</div><div class="stat-label">Active Traders</div></div>
+  </div>
+</section>
+
+<!-- LIVE TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">Why JustBinary</div>
+  <div class="section-title">Everything you need to<br><span>trade with confidence</span></div>
+  <div class="features-grid reveal">
+    <div class="feature-card"><span class="feature-icon">⚡</span><div class="feature-title">Lightning Execution</div><p class="feature-desc">Trades execute in under 50ms. No lag, no delays. Every second counts in binary trading — we engineered for speed.</p></div>
+    <div class="feature-card"><span class="feature-icon">📊</span><div class="feature-title">Real-Time Charts</div><p class="feature-desc">Pro-grade candlestick charts with 15+ indicators including RSI, MACD, Bollinger Bands and custom overlays.</p></div>
+    <div class="feature-card"><span class="feature-icon">📱</span><div class="feature-title">M-Pesa Deposits</div><p class="feature-desc">Instant deposits and withdrawals via M-Pesa. Funds hit your wallet in seconds — start trading immediately.</p></div>
+    <div class="feature-card"><span class="feature-icon">🔒</span><div class="feature-title">Secure Wallet</div><p class="feature-desc">Military-grade encryption protects every transaction. Your funds are insured and always accessible.</p></div>
+    <div class="feature-card"><span class="feature-icon">🏆</span><div class="feature-title">Up to 92% Payout</div><p class="feature-desc">Industry-leading returns on successful trades. Maximize profit on every correct prediction.</p></div>
+    <div class="feature-card"><span class="feature-icon">🌍</span><div class="feature-title">Global Markets</div><p class="feature-desc">Trade Forex, Crypto, Commodities and Indices — 200+ assets, 24/7, from any device anywhere.</p></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="how-bg">
+  <div class="section-label">Getting Started</div>
+  <div class="section-title">Up and running in<br><span>3 simple steps</span></div>
+  <div class="steps reveal">
+    <div class="step"><span class="step-num">01</span><div class="step-title">Create Your Account</div><p class="step-desc">Sign up in under 60 seconds. No documents required to start — just your phone number and a password.</p></div>
+    <div class="step"><span class="step-num">02</span><div class="step-title">Deposit via M-Pesa</div><p class="step-desc">Fund your wallet instantly with M-Pesa starting from just $0.01. No bank account needed.</p></div>
+    <div class="step"><span class="step-num">03</span><div class="step-title">Predict & Profit</div><p class="step-desc">Choose an asset, select UP or DOWN, pick your expiry time and amount — earn up to 92% on every correct call.</p></div>
+    <div class="step"><span class="step-num">04</span><div class="step-title">Withdraw Anytime</div><p class="step-desc">Cash out your winnings instantly. Funds sent directly to your M-Pesa within seconds, 24/7.</p></div>
+  </div>
+</section>
+
+<!-- LIVE CHART + TRADE DEMO -->
+<section id="trade" class="chart-section">
+  <div class="section-label">Live Markets</div>
+  <div class="section-title">Trade <span>live right now</span></div>
+  <div class="chart-container reveal">
+    <div class="trade-panel">
+      <div>
+        <div class="chart-header">
+          <div>
+            <div class="chart-pair" id="activePair">USD/CHF</div>
+            <div style="color:var(--muted);font-size:.8rem;margin-top:4px" id="activePrice">0.8994</div>
+          </div>
+          <div class="chart-tabs">
+            <div class="chart-tab active" onclick="setTab(this,'60s')">60s</div>
+            <div class="chart-tab" onclick="setTab(this,'5m')">5m</div>
+            <div class="chart-tab" onclick="setTab(this,'15m')">15m</div>
+          </div>
+          <div class="chart-price-badge" id="changeBadge">▲ +0.21%</div>
+        </div>
+        <canvas id="liveChart" height="280"></canvas>
+      </div>
+      <div class="trade-form">
+        <div class="trade-form-title">Place a Trade</div>
+        <div class="input-group">
+          <label class="input-label">Asset</label>
+          <select class="input-field" onchange="changePair(this.value)">
+            <option value="USD/CHF">USD/CHF</option>
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="BTC/USD">BTC/USD</option>
+            <option value="AUD/USD">AUD/USD</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Amount (USD)</label>
+          <input class="input-field" type="number" placeholder="10.00" min="0.01" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Expiry Time</label>
+          <select class="input-field">
+            <option>60 seconds</option>
+            <option>2 minutes</option>
+            <option>5 minutes</option>
+            <option>15 minutes</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label" style="color:var(--gold)">Payout: 92%</label>
+          <div class="direction-btns">
+            <button class="btn-up" onclick="placeTrade('UP')">▲ UP</button>
+            <button class="btn-down" onclick="placeTrade('DOWN')">▼ DOWN</button>
+          </div>
+        </div>
+        <div id="tradeMsg" style="margin-top:16px;font-size:.85rem;font-family:'Rajdhani',sans-serif;font-weight:600;min-height:20px;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="reviews" class="testimonials-bg">
+  <div class="section-label">Traders Love Us</div>
+  <div class="section-title">Real results from<br><span>real traders</span></div>
+  <div class="testimonials-grid reveal">
+    <div class="testimonial"><div class="test-stars">★★★★★</div><p class="test-quote">"The M-Pesa integration changed everything for me. I deposit and start trading in under a minute. The payouts are real — I've withdrawn 3 times this week already."</p><div class="test-author"><div class="test-avatar">KM</div><div><div class="test-name">Kevin Mwangi</div><div class="test-loc">Nairobi, Kenya</div></div></div></div>
+    <div class="testimonial"><div class="test-stars">★★★★★</div><p class="test-quote">"Charts are incredibly fast and the 60-second trades are thrilling. Made $120 profit on my first day once I learned to read the signals properly."</p><div class="test-author"><div class="test-avatar">AN</div><div><div class="test-name">Amara Ndung'u</div><div class="test-loc">Mombasa, Kenya</div></div></div></div>
+    <div class="testimonial"><div class="test-stars">★★★★★</div><p class="test-quote">"I've tried 4 other platforms. JustBinary is the only one with 92% payout AND instant M-Pesa withdrawals. Zero hidden fees. This is the real deal."</p><div class="test-author"><div class="test-avatar">JO</div><div><div class="test-name">James Otieno</div><div class="test-loc">Kisumu, Kenya</div></div></div></div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<div class="cta-banner">
+  <h2>Ready to <span>Start Winning?</span></h2>
+  <p>Join over 12,000 active traders earning daily. Open your free account in 60 seconds.</p>
+  <div class="cta-row">
+    <a class="btn-primary" href="login.html?tab=register">Create Free Account</a>
+    <a class="btn-ghost" href="#how">Watch Demo</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">JUST<span>BINARY</span></div>
+  <ul class="footer-links">
+    <li><a href="#">About</a></li>
+    <li><a href="#">Terms</a></li>
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Support</a></li>
+    <li><a href="#">FAQ</a></li>
+  </ul>
+  <p class="footer-note">
+    ⚠ Risk Warning: Binary options trading involves significant risk of loss and is not suitable for all investors.
+    Past performance does not guarantee future results. Trade responsibly. You should never invest money you cannot afford to lose.
+    JustBinary is for educational and entertainment purposes.
+  </p>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+// ── If already logged in, show a "Go to Trade" button in nav ──
+if(typeof TokenManager !== 'undefined' && TokenManager.isLoggedIn()){
+  const navRight = document.querySelector('.nav-right');
+  navRight.innerHTML = `
+    <a class="nav-login" href="trade.html">📈 My Account</a>
+    <a class="nav-cta" href="trade.html">Go to Trade</a>
+  `;
+}
+
+// ── Handle ?tab=register to auto-open register tab on login.html ──
+// (login.html reads this URL param on load — see script below)
+
+/* TICKER DATA */
+const pairs = [
+  {p:'EUR/USD',v:'1.0842',c:'+0.14%',up:true},
+  {p:'USD/CHF',v:'0.8994',c:'+0.21%',up:true},
+  {p:'GBP/USD',v:'1.2671',c:'-0.08%',up:false},
+  {p:'AUD/USD',v:'0.6519',c:'+0.21%',up:true},
+  {p:'BTC/USD',v:'63,182',c:'+1.47%',up:true},
+  {p:'ETH/USD',v:'3,041',c:'-0.32%',up:false},
+  {p:'XAU/USD',v:'2,324',c:'+0.55%',up:true},
+  {p:'USD/JPY',v:'155.82',c:'+0.09%',up:true},
+  {p:'OIL/USD',v:'79.14',c:'-0.74%',up:false},
+  {p:'NAS100',v:'18,624',c:'+0.62%',up:true},
+];
+function buildTicker(){
+  const track=document.getElementById('tickerTrack');
+  const all=[...pairs,...pairs];
+  track.innerHTML=all.map(d=>`<div class="ticker-item"><span class="ticker-pair">${d.p}</span><span class="ticker-price">${d.v}</span><span class="${d.up?'ticker-up':'ticker-down'}">${d.up?'▲':'▼'} ${d.c}</span></div>`).join('');
+}
+buildTicker();
+
+/* LIVE CHART */
+const ctx=document.getElementById('liveChart').getContext('2d');
+let chartData=[];
+let basePrice=0.8994;
+let currentPair='USD/CHF';
+
+function generateBar(base){
+  const o=base+(Math.random()-.5)*.0008;
+  const c=o+(Math.random()-.5)*.0010;
+  const h=Math.max(o,c)+Math.random()*.0005;
+  const l=Math.min(o,c)-Math.random()*.0005;
+  return{o,h,l,c};
+}
+
+function initChart(){
+  chartData=[];
+  for(let i=0;i<60;i++){chartData.push(generateBar(basePrice));basePrice=chartData[chartData.length-1].c;}
+}
+
+function drawChart(){
+  const canvas=document.getElementById('liveChart');
+  const dpr=window.devicePixelRatio||1;
+  const w=canvas.offsetWidth;
+  const h=280;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const c=canvas.getContext('2d');c.scale(dpr,dpr);
+  c.clearRect(0,0,w,h);c.fillStyle='#111114';c.fillRect(0,0,w,h);
+  c.strokeStyle='rgba(255,184,0,0.06)';c.lineWidth=1;
+  for(let i=1;i<5;i++){c.beginPath();c.moveTo(0,(h/5)*i);c.lineTo(w,(h/5)*i);c.stroke();}
+  const prices=chartData.flatMap(b=>[b.h,b.l]);
+  const minP=Math.min(...prices),maxP=Math.max(...prices);
+  const range=maxP-minP||.001;
+  const pad=20;
+  const barW=Math.max(4,(w/chartData.length)-1.5);
+  const toY=p=>pad+(1-(p-minP)/range)*(h-pad*2);
+  const toX=i=>(i/chartData.length)*(w-barW)+barW/2;
+  chartData.forEach((bar,i)=>{
+    const x=toX(i);const up=bar.c>=bar.o;
+    const col=up?'#00e676':'#ff1744';
+    c.strokeStyle=col;c.lineWidth=1;
+    c.beginPath();c.moveTo(x,toY(bar.h));c.lineTo(x,toY(bar.l));c.stroke();
+    c.fillStyle=col;
+    const top=toY(Math.max(bar.o,bar.c));const btm=toY(Math.min(bar.o,bar.c));
+    c.fillRect(x-barW/2,top,barW,Math.max(1,btm-top));
+  });
+  const lastC=chartData[chartData.length-1].c;
+  const py=toY(lastC);
+  c.strokeStyle='rgba(255,184,0,.6)';c.lineWidth=1;c.setLineDash([4,4]);
+  c.beginPath();c.moveTo(0,py);c.lineTo(w,py);c.stroke();c.setLineDash([]);
+  c.fillStyle='#FFB800';c.font='bold 11px Rajdhani,sans-serif';
+  c.fillText(lastC.toFixed(4),w-58,py-5);
+  document.getElementById('activePrice').textContent=lastC.toFixed(4);
+}
+
+function tick(){
+  chartData.push(generateBar(basePrice));
+  basePrice=chartData[chartData.length-1].c;
+  if(chartData.length>80)chartData.shift();
+  drawChart();
+}
+
+initChart();drawChart();
+setInterval(tick,1000);
+window.addEventListener('resize',drawChart);
+
+const pairBases={'USD/CHF':0.8994,'EUR/USD':1.0842,'BTC/USD':63182,'AUD/USD':0.6519};
+function changePair(v){
+  currentPair=v;basePrice=pairBases[v]||1.0;
+  document.getElementById('activePair').textContent=v;
+  initChart();drawChart();
+}
+
+function setTab(el,val){
+  document.querySelectorAll('.chart-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* Trade demo — redirects to login if not logged in */
+function placeTrade(dir){
+  if(typeof TokenManager!=='undefined'&&TokenManager.isLoggedIn()){
+    window.location.href='trade.html';
+    return;
+  }
+  const msg=document.getElementById('tradeMsg');
+  msg.style.color='var(--gold)';
+  msg.textContent='⚡ Login to place real trades!';
+  showToast('⚡ Create a free account to trade live!');
+  setTimeout(()=>window.location.href='login.html?tab=register',1500);
+}
+
+/* SCROLL REVEAL */
+const revealEls=document.querySelectorAll('.reveal');
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:.1});
+revealEls.forEach(el=>io.observe(el));
+
+/* LIVE TRADERS COUNTER */
+setInterval(()=>{
+  const el=document.getElementById('liveTraders');
+  const cur=parseInt(el.textContent.replace(/,/g,''));
+  const delta=Math.floor(Math.random()*5)-2;
+  el.textContent=(cur+delta).toLocaleString();
+},4000);
+
+/* TOAST */
+let tt;
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>

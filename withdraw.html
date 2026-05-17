@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JustBinary – Withdraw</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #050b14;
+    --surface: #0c1624;
+    --card:    #0f1e30;
+    --border:  #1a3050;
+    --accent:  #00e5ff;
+    --green:   #00e676;
+    --red:     #ff1744;
+    --gold:    #ffd740;
+    --text:    #e0f0ff;
+    --muted:   #5a7a99;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Rajdhani',sans-serif; font-size:15px; min-height:100vh; }
+
+  nav { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; }
+  .back-btn { background:var(--card); border:1px solid var(--border); color:var(--text); width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:18px; text-decoration:none; transition:border-color .2s; }
+  .back-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .nav-title { font-family:'Orbitron',sans-serif; font-size:16px; font-weight:700; letter-spacing:1px; background:linear-gradient(135deg,var(--accent),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+
+  .main { padding:16px; display:flex; flex-direction:column; gap:14px; max-width:480px; margin:0 auto; }
+
+  .balance-card { background:linear-gradient(135deg,#0a1f3a,#0d2a45); border:1px solid var(--accent); border-radius:16px; padding:20px; display:flex; flex-direction:column; align-items:center; gap:4px; position:relative; overflow:hidden; }
+  .balance-card::before { content:''; position:absolute; top:-40px; right:-40px; width:120px; height:120px; background:radial-gradient(circle,rgba(0,229,255,.15),transparent 70%); border-radius:50%; }
+  .bal-label { font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; }
+  .bal-amount { font-family:'Orbitron',sans-serif; font-size:32px; font-weight:900; color:var(--gold); text-shadow:0 0 20px rgba(255,215,64,.3); }
+  .bal-account { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin-top:4px; }
+  .bal-dot { width:7px; height:7px; border-radius:50%; background:var(--green); }
+
+  .section-title { font-family:'Orbitron',sans-serif; font-size:12px; letter-spacing:1.5px; color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
+
+  .method-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .method-card { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; transition:all .2s; }
+  .method-card:hover { border-color:var(--accent); }
+  .method-card.selected { border-color:var(--accent); background:rgba(0,229,255,.07); }
+  .method-icon { font-size:28px; }
+  .method-name { font-weight:700; font-size:13px; text-align:center; }
+  .method-tag { font-size:10px; color:var(--muted); background:var(--surface); padding:2px 8px; border-radius:20px; }
+  .method-card.selected .method-name { color:var(--accent); }
+
+  .form-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; display:flex; flex-direction:column; gap:14px; }
+  .field { display:flex; flex-direction:column; gap:6px; }
+  .field-label { font-size:11px; color:var(--muted); letter-spacing:.8px; text-transform:uppercase; }
+  .field-input { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:600; width:100%; outline:none; transition:border-color .2s; }
+  .field-input:focus { border-color:var(--accent); }
+  .field-input::placeholder { color:var(--muted); }
+
+  .amount-wrap { display:flex; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; transition:border-color .2s; }
+  .amount-wrap:focus-within { border-color:var(--accent); }
+  .amount-prefix { padding:0 12px; color:var(--green); font-size:18px; font-weight:700; border-right:1px solid var(--border); background:rgba(0,230,118,.06); align-self:stretch; display:flex; align-items:center; }
+  .amount-input { background:transparent; border:none; color:var(--text); font-family:'Orbitron',sans-serif; font-size:20px; font-weight:700; padding:12px 14px; width:100%; outline:none; }
+
+  .quick-row { display:flex; gap:8px; }
+  .quick-btn { flex:1; background:var(--surface); border:1px solid var(--border); color:var(--muted); padding:7px 4px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; text-align:center; transition:all .2s; }
+  .quick-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  .fee-row { display:flex; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; }
+  .fee-label { font-size:13px; color:var(--muted); }
+  .fee-value { font-weight:700; font-size:14px; }
+  .fee-value.green { color:var(--green); }
+  .fee-value.red   { color:var(--red); }
+  .fee-value.gold  { color:var(--gold); }
+
+  .mpesa-banner { background:linear-gradient(135deg,#003d1a,#00521f); border:1px solid #00a651; border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
+  .mpesa-logo { font-size:26px; background:#00a651; border-radius:8px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; }
+  .mpesa-text .mpesa-title { font-family:'Orbitron',sans-serif; font-size:13px; color:#00e676; font-weight:700; }
+  .mpesa-text .mpesa-sub { font-size:11px; color:#5aaa70; }
+
+  .phone-row { display:flex; gap:8px; }
+  .country-select { background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:12px 10px; font-family:'Rajdhani',sans-serif; font-size:14px; outline:none; cursor:pointer; min-width:110px; transition:border-color .2s; }
+  .country-select:focus { border-color:var(--accent); }
+
+  .summary-box { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .summary-row { display:flex; justify-content:space-between; padding:11px 14px; border-bottom:1px solid var(--border); font-size:14px; }
+  .summary-row:last-child { border-bottom:none; }
+  .summary-row .s-label { color:var(--muted); }
+  .summary-row .s-value { font-weight:700; }
+  .summary-total { background:rgba(0,229,255,.05); padding:13px 14px; display:flex; justify-content:space-between; align-items:center; }
+  .summary-total .s-label { font-family:'Orbitron',sans-serif; font-size:12px; color:var(--muted); letter-spacing:1px; }
+  .summary-total .s-value { font-family:'Orbitron',sans-serif; font-size:20px; font-weight:900; color:var(--gold); }
+
+  .withdraw-btn { background:linear-gradient(135deg,#00b0ff,#0091ea); color:#fff; border:none; border-radius:14px; padding:18px; width:100%; cursor:pointer; font-family:'Orbitron',sans-serif; font-size:15px; font-weight:700; letter-spacing:1.5px; transition:transform .15s,box-shadow .15s; box-shadow:0 6px 24px rgba(0,145,234,.35); display:flex; align-items:center; justify-content:center; gap:10px; }
+  .withdraw-btn:hover  { transform:scale(1.02); box-shadow:0 8px 30px rgba(0,145,234,.5); }
+  .withdraw-btn:active { transform:scale(.98); }
+  .withdraw-btn:disabled { background:var(--border); color:var(--muted); box-shadow:none; cursor:not-allowed; transform:none; }
+
+  #overlay { display:none; position:fixed; inset:0; background:rgba(5,11,20,.92); z-index:500; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
+  #overlay.show { display:flex; }
+  .spinner { width:56px; height:56px; border:4px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .overlay-title { font-family:'Orbitron',sans-serif; font-size:16px; font-weight:700; color:var(--accent); letter-spacing:1px; }
+  .overlay-sub { color:var(--muted); font-size:13px; }
+
+  #successOverlay { display:none; position:fixed; inset:0; background:rgba(5,11,20,.95); z-index:600; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:30px; }
+  #successOverlay.show { display:flex; }
+  .success-icon { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,var(--green),#00c853); display:flex; align-items:center; justify-content:center; font-size:36px; box-shadow:0 0 40px rgba(0,230,118,.4); animation:popIn .4s cubic-bezier(.175,.885,.32,1.275); }
+  @keyframes popIn { from { transform:scale(0); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .success-title { font-family:'Orbitron',sans-serif; font-size:22px; font-weight:900; color:var(--green); }
+  .success-sub { color:var(--muted); font-size:14px; text-align:center; }
+  .success-amount { font-family:'Orbitron',sans-serif; font-size:32px; font-weight:900; color:var(--gold); }
+  .success-ref { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 20px; font-size:13px; color:var(--muted); text-align:center; }
+  .success-ref span { color:var(--text); font-weight:700; }
+  .done-btn { background:linear-gradient(135deg,var(--green),#00c853); color:#000; border:none; border-radius:12px; padding:14px 40px; cursor:pointer; font-family:'Orbitron',sans-serif; font-size:14px; font-weight:700; letter-spacing:1px; margin-top:8px; width:100%; max-width:300px; }
+
+  .error-box { background:rgba(255,23,68,.1); border:1px solid var(--red); border-radius:10px; padding:10px 14px; color:var(--red); font-size:13px; font-weight:600; display:none; align-items:center; gap:8px; }
+  .error-box.show { display:flex; }
+
+  .history-item { display:flex; justify-content:space-between; align-items:center; padding:11px 14px; border-bottom:1px solid var(--border); }
+  .history-item:last-child { border-bottom:none; }
+  .hist-left { display:flex; flex-direction:column; gap:2px; }
+  .hist-method { font-weight:700; font-size:14px; }
+  .hist-date { font-size:11px; color:var(--muted); }
+  .hist-amount { font-family:'Orbitron',sans-serif; font-size:14px; font-weight:700; color:var(--red); }
+  .hist-badge { font-size:10px; padding:2px 8px; border-radius:20px; font-weight:600; }
+  .badge-success { background:rgba(0,230,118,.15); color:var(--green); }
+  .badge-pending { background:rgba(255,215,64,.15); color:var(--gold); }
+  .badge-failed  { background:rgba(255,23,68,.15); color:var(--red); }
+
+  .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); display:flex; z-index:100; }
+  .bnav-btn { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 4px 12px; cursor:pointer; color:var(--muted); font-size:10px; letter-spacing:.5px; font-weight:600; transition:color .2s; text-decoration:none; }
+  .bnav-btn.active { color:var(--accent); }
+  .bnav-btn .bicon { font-size:20px; }
+  .spacer { height:80px; }
+</style>
+</head>
+<body>
+
+<!-- Load api.js FIRST -->
+<script src="api.js"></script>
+
+<nav>
+  <a class="back-btn" href="wallet.html">←</a>
+  <span class="nav-title">Withdraw Funds</span>
+</nav>
+
+<!-- PROCESSING OVERLAY -->
+<div id="overlay">
+  <div class="spinner"></div>
+  <div class="overlay-title">Processing Withdrawal</div>
+  <div class="overlay-sub" id="overlayMsg">Please wait...</div>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div id="successOverlay">
+  <div class="success-icon">✓</div>
+  <div class="success-title">Withdrawal Sent!</div>
+  <div class="success-amount" id="successAmt"></div>
+  <div class="success-sub" id="successDest"></div>
+  <div class="success-ref">Reference: <span id="successRef"></span></div>
+  <button class="done-btn" onclick="goToWallet()">Back to Wallet</button>
+</div>
+
+<div class="main">
+
+  <!-- BALANCE -->
+  <div class="balance-card">
+    <div class="bal-label">Available Balance</div>
+    <div class="bal-amount" id="balDisplay">Loading...</div>
+    <div class="bal-account">
+      <span class="bal-dot"></span>
+      <span id="accType">Real Account</span>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox">
+    <span>⚠️</span><span id="errorMsg"></span>
+  </div>
+
+  <!-- METHOD -->
+  <div>
+    <div class="section-title">Withdrawal Method</div>
+    <div class="method-grid">
+      <div class="method-card selected" id="method-mpesa" onclick="selectMethod('mpesa')">
+        <span class="method-icon">📱</span>
+        <div class="method-name">M-Pesa</div>
+        <span class="method-tag">Instant</span>
+      </div>
+      <div class="method-card" id="method-bank" onclick="selectMethod('bank')">
+        <span class="method-icon">🏦</span>
+        <div class="method-name">Bank Transfer</div>
+        <span class="method-tag">1–3 Days</span>
+      </div>
+      <div class="method-card" id="method-crypto" onclick="selectMethod('crypto')">
+        <span class="method-icon">₿</span>
+        <div class="method-name">Crypto (USDT)</div>
+        <span class="method-tag">~10 min</span>
+      </div>
+      <div class="method-card" id="method-card" onclick="selectMethod('card')">
+        <span class="method-icon">💳</span>
+        <div class="method-name">Debit Card</div>
+        <span class="method-tag">1–2 Days</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div class="form-card">
+
+    <div class="mpesa-banner" id="mpesaBanner">
+      <div class="mpesa-logo">📲</div>
+      <div class="mpesa-text">
+        <div class="mpesa-title">M-Pesa Withdrawal</div>
+        <div class="mpesa-sub">Funds sent directly to your phone</div>
+      </div>
+    </div>
+
+    <!-- AMOUNT -->
+    <div class="field">
+      <div class="field-label">Withdrawal Amount</div>
+      <div class="amount-wrap">
+        <span class="amount-prefix">$</span>
+        <input class="amount-input" id="amountInput" type="number" min="1" step="1" placeholder="0" oninput="updateSummary()">
+      </div>
+      <div class="quick-row" style="margin-top:6px;">
+        <div class="quick-btn" onclick="setAmount(10)">$10</div>
+        <div class="quick-btn" onclick="setAmount(50)">$50</div>
+        <div class="quick-btn" onclick="setAmount(100)">$100</div>
+        <div class="quick-btn" onclick="setAmount(500)">$500</div>
+        <div class="quick-btn" onclick="setMax()">MAX</div>
+      </div>
+    </div>
+
+    <!-- DESTINATION FIELDS -->
+    <div id="destinationFields">
+
+      <div id="fields-mpesa">
+        <div class="field">
+          <div class="field-label">Phone Number</div>
+          <div class="phone-row">
+            <select class="country-select" id="countryCode">
+              <option value="+254">🇰🇪 +254</option>
+              <option value="+255">🇹🇿 +255</option>
+              <option value="+256">🇺🇬 +256</option>
+              <option value="+233">🇬🇭 +233</option>
+              <option value="+260">🇿🇲 +260</option>
+              <option value="+263">🇿🇼 +263</option>
+            </select>
+            <input class="field-input" id="mpesaPhone" type="tel" placeholder="7XXXXXXXX" maxlength="9">
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Account Name (M-Pesa)</div>
+          <input class="field-input" id="mpesaName" type="text" placeholder="Name on M-Pesa account">
+        </div>
+      </div>
+
+      <div id="fields-bank" style="display:none;">
+        <div class="field">
+          <div class="field-label">Bank Name</div>
+          <input class="field-input" id="bankName" type="text" placeholder="e.g. Equity Bank">
+        </div>
+        <div class="field">
+          <div class="field-label">Account Number</div>
+          <input class="field-input" id="bankAccount" type="text" placeholder="Account number">
+        </div>
+        <div class="field">
+          <div class="field-label">Account Holder Name</div>
+          <input class="field-input" id="bankHolder" type="text" placeholder="Full name">
+        </div>
+      </div>
+
+      <div id="fields-crypto" style="display:none;">
+        <div class="field">
+          <div class="field-label">USDT Wallet Address (TRC20)</div>
+          <input class="field-input" id="cryptoAddress" type="text" placeholder="T... wallet address">
+        </div>
+        <div class="fee-row" style="margin-top:4px;">
+          <span class="fee-label">⚡ Network Fee</span>
+          <span class="fee-value red">~$1.00</span>
+        </div>
+      </div>
+
+      <div id="fields-card" style="display:none;">
+        <div class="field">
+          <div class="field-label">Card Number (last 4 digits)</div>
+          <input class="field-input" id="cardNum" type="text" placeholder="XXXX" maxlength="4">
+        </div>
+        <div class="field">
+          <div class="field-label">Cardholder Name</div>
+          <input class="field-input" id="cardHolder" type="text" placeholder="Full name on card">
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SUMMARY -->
+    <div>
+      <div class="section-title">Summary</div>
+      <div class="summary-box">
+        <div class="summary-row">
+          <span class="s-label">Withdrawal Amount</span>
+          <span class="s-value" id="sumAmount">$0.00</span>
+        </div>
+        <div class="summary-row">
+          <span class="s-label">Processing Fee</span>
+          <span class="s-value red" id="sumFee">$0.00</span>
+        </div>
+        <div class="summary-row">
+          <span class="s-label">Processing Time</span>
+          <span class="s-value gold" id="sumTime">Instant</span>
+        </div>
+        <div class="summary-total">
+          <span class="s-label">YOU RECEIVE</span>
+          <span class="s-value" id="sumReceive">$0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="withdraw-btn" id="withdrawBtn" onclick="submitWithdraw()">
+      <span>💸</span> Withdraw Now
+    </button>
+
+  </div>
+
+  <!-- RECENT WITHDRAWALS -->
+  <div>
+    <div class="section-title">Recent Withdrawals</div>
+    <div class="form-card" style="padding:0;overflow:hidden;" id="historyList">
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">Loading history...</div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<div class="bottom-nav">
+  <a class="bnav-btn" href="trade.html"><span class="bicon">📈</span> Trade</a>
+  <a class="bnav-btn" href="trade.html#positions"><span class="bicon">🕐</span> Positions</a>
+  <a class="bnav-btn active" href="wallet.html"><span class="bicon">💰</span> Wallet</a>
+  <a class="bnav-btn" href="profile.html"><span class="bicon">👤</span> Profile</a>
+</div>
+
+<script>
+/* ══════════════════════════════
+   GUARD + INIT
+══════════════════════════════ */
+AuthGuard.require();
+
+let currentMethod = 'mpesa';
+let realBalance = 0;
+
+const fees  = { mpesa:0,   bank:2.00, crypto:1.00, card:1.50 };
+const times = { mpesa:'Instant', bank:'1–3 Days', crypto:'~10 min', card:'1–2 Days' };
+
+/* Load real balance from backend */
+async function loadBalance() {
+  try {
+    const data = await WalletAPI.getBalance();
+    realBalance = data.realBalance || 0;
+    document.getElementById('balDisplay').textContent =
+      '$' + realBalance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('accType').textContent = 'Real Account';
+  } catch(e) {
+    document.getElementById('balDisplay').textContent = '$0.00';
+    showError('Could not load balance: ' + e.message);
+  }
+}
+
+/* Load transaction history */
+async function loadHistory() {
+  try {
+    const data = await WalletAPI.getTransactions(0, 10, 'WITHDRAWAL');
+    const list = document.getElementById('historyList');
+
+    if (!data.content || data.content.length === 0) {
+      list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">No withdrawals yet</div>';
+      return;
+    }
+
+    const icons  = { MPESA:'📱', BANK:'🏦', CRYPTO:'₿', CARD:'💳' };
+    const labels = { MPESA:'M-Pesa', BANK:'Bank Transfer', CRYPTO:'Crypto (USDT)', CARD:'Debit Card' };
+    const statusClass = { COMPLETED:'badge-success', PENDING:'badge-pending', FAILED:'badge-failed' };
+
+    list.innerHTML = data.content.map(tx => `
+      <div class="history-item">
+        <div class="hist-left">
+          <div class="hist-method">${icons[tx.method] || '💸'} ${labels[tx.method] || tx.method}</div>
+          <div class="hist-date">${new Date(tx.createdAt).toLocaleString()} · Ref: ${tx.transactionId || '—'}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <span class="hist-amount">−$${parseFloat(tx.amount).toFixed(2)}</span>
+          <span class="hist-badge ${statusClass[tx.status] || 'badge-pending'}">${tx.status}</span>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    document.getElementById('historyList').innerHTML =
+      '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px;">Could not load history</div>';
+  }
+}
+
+/* ══════════════════════════════
+   METHOD SELECTION
+══════════════════════════════ */
+function selectMethod(m) {
+  currentMethod = m;
+  ['mpesa','bank','crypto','card'].forEach(id => {
+    document.getElementById('method-' + id).classList.toggle('selected', id === m);
+    document.getElementById('fields-' + id).style.display = id === m ? '' : 'none';
+  });
+  document.getElementById('mpesaBanner').style.display = m === 'mpesa' ? '' : 'none';
+  updateSummary();
+}
+
+/* ══════════════════════════════
+   AMOUNT HELPERS
+══════════════════════════════ */
+function setAmount(v) {
+  document.getElementById('amountInput').value = v;
+  updateSummary();
+}
+function setMax() {
+  const fee = fees[currentMethod];
+  const max = Math.max(0, realBalance - fee);
+  document.getElementById('amountInput').value = max.toFixed(2);
+  updateSummary();
+}
+function updateSummary() {
+  const raw     = parseFloat(document.getElementById('amountInput').value) || 0;
+  const fee     = fees[currentMethod];
+  const receive = Math.max(0, raw - fee);
+  document.getElementById('sumAmount').textContent  = '$' + raw.toFixed(2);
+  document.getElementById('sumFee').textContent     = fee === 0 ? 'FREE' : '-$' + fee.toFixed(2);
+  document.getElementById('sumFee').className       = 's-value ' + (fee === 0 ? 'green' : 'red');
+  document.getElementById('sumTime').textContent    = times[currentMethod];
+  document.getElementById('sumReceive').textContent = '$' + receive.toFixed(2);
+}
+
+/* ══════════════════════════════
+   VALIDATION
+══════════════════════════════ */
+function validate() {
+  const amount = parseFloat(document.getElementById('amountInput').value);
+  hideError();
+  if (!amount || amount <= 0)    { showError('Please enter a withdrawal amount.'); return false; }
+  if (amount < 1)                { showError('Minimum withdrawal is $1.00.'); return false; }
+  if (amount > realBalance)      { showError('Insufficient balance for this withdrawal.'); return false; }
+  if (currentMethod === 'mpesa') {
+    const phone = document.getElementById('mpesaPhone').value.trim();
+    const name  = document.getElementById('mpesaName').value.trim();
+    if (!phone || phone.length < 9) { showError('Please enter a valid M-Pesa phone number.'); return false; }
+    if (!name)                       { showError('Please enter the M-Pesa account name.'); return false; }
+  }
+  if (currentMethod === 'bank') {
+    if (!document.getElementById('bankName').value.trim())    { showError('Please enter your bank name.'); return false; }
+    if (!document.getElementById('bankAccount').value.trim()) { showError('Please enter your account number.'); return false; }
+    if (!document.getElementById('bankHolder').value.trim())  { showError('Please enter the account holder name.'); return false; }
+  }
+  if (currentMethod === 'crypto') {
+    const addr = document.getElementById('cryptoAddress').value.trim();
+    if (!addr || addr.length < 30) { showError('Please enter a valid USDT wallet address.'); return false; }
+  }
+  if (currentMethod === 'card') {
+    if (!document.getElementById('cardNum').value.trim())    { showError('Please enter the last 4 digits of your card.'); return false; }
+    if (!document.getElementById('cardHolder').value.trim()) { showError('Please enter the cardholder name.'); return false; }
+  }
+  return true;
+}
+
+/* ══════════════════════════════
+   SUBMIT → REAL BACKEND
+══════════════════════════════ */
+async function submitWithdraw() {
+  if (!validate()) return;
+
+  const amount = parseFloat(document.getElementById('amountInput').value);
+  const fee    = fees[currentMethod];
+  const receive = amount - fee;
+
+  // Build phone/accountNumber for API
+  let phone = null;
+  let accountNumber = null;
+
+  if (currentMethod === 'mpesa') {
+    const code = document.getElementById('countryCode').value;
+    phone = code + document.getElementById('mpesaPhone').value.trim();
+  }
+  if (currentMethod === 'bank') {
+    accountNumber = document.getElementById('bankAccount').value.trim();
+  }
+  if (currentMethod === 'crypto') {
+    accountNumber = document.getElementById('cryptoAddress').value.trim();
+  }
+  if (currentMethod === 'card') {
+    accountNumber = document.getElementById('cardNum').value.trim();
+  }
+
+  // Show processing
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('withdrawBtn').disabled = true;
+  const msgs = ['Verifying account...', 'Processing request...', 'Sending funds...'];
+  let i = 0;
+  const msgInterval = setInterval(() => {
+    document.getElementById('overlayMsg').textContent = msgs[Math.min(i++, msgs.length - 1)];
+  }, 1000);
+
+  try {
+    // ── REAL API CALL ──
+    const result = await WalletAPI.withdraw(amount, 'USD', phone, accountNumber);
+
+    clearInterval(msgInterval);
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('withdrawBtn').disabled = false;
+
+    // Update local balance display
+    realBalance -= amount;
+    document.getElementById('balDisplay').textContent =
+      '$' + realBalance.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+    // Build destination string for success screen
+    let dest = '';
+    if (currentMethod === 'mpesa')  dest = 'Sent to M-Pesa: ' + phone;
+    else if (currentMethod === 'bank')   dest = 'Sent to ' + document.getElementById('bankName').value;
+    else if (currentMethod === 'crypto') dest = 'Sent to wallet: ' + accountNumber.slice(0,10) + '...';
+    else                                 dest = 'Sent to card ending in ' + accountNumber;
+
+    document.getElementById('successAmt').textContent  = '$' + receive.toFixed(2);
+    document.getElementById('successDest').textContent = dest;
+    document.getElementById('successRef').textContent  = result.transactionId || ('JB' + Date.now().toString().slice(-8));
+    document.getElementById('successOverlay').classList.add('show');
+
+    // Refresh history
+    loadHistory();
+
+  } catch(err) {
+    clearInterval(msgInterval);
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('withdrawBtn').disabled = false;
+    showError(err.message || 'Withdrawal failed. Please try again.');
+  }
+}
+
+/* ══════════════════════════════
+   HELPERS
+══════════════════════════════ */
+function showError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBox').classList.add('show');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function hideError() {
+  document.getElementById('errorBox').classList.remove('show');
+}
+function goToWallet() {
+  document.getElementById('successOverlay').classList.remove('show');
+  window.location.href = 'wallet.html';
+}
+
+/* ══════════════════════════════
+   BOOT
+══════════════════════════════ */
+loadBalance();
+loadHistory();
+updateSummary();
+</script>
+</body>
+</html>

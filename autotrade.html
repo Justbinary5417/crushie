@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>JustBinary – Auto Trade</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050b14;--surface:#0c1624;--card:#0f1e30;
+    --border:#1a3050;--accent:#00e5ff;--green:#00e676;
+    --red:#ff1744;--gold:#ffd740;--text:#e0f0ff;--muted:#5a7a99;
+    --purple:#7c4dff;--orange:#ff6d00;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;overflow-x:hidden;}
+
+  /* ── NAV ── */
+  nav{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+  .nav-logo{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,var(--accent),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-back{background:var(--card);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;text-decoration:none;}
+  .nav-back:hover{border-color:var(--accent);color:var(--accent);}
+  .nav-balance{font-family:'Orbitron',sans-serif;font-size:13px;color:var(--gold);font-weight:700;}
+  .nav-center{display:flex;align-items:center;gap:8px;}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+  .live-dot.running{background:var(--green);animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,230,118,.4);}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,230,118,0);}}
+  .nav-title{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--accent);}
+
+  /* ── PAGE ── */
+  .page{max-width:680px;margin:0 auto;padding:14px 14px 160px;}
+
+  /* ── API STATUS BANNER ── */
+  .api-banner{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:12px;font-weight:600;border:1px solid;}
+  .api-banner.connected{background:rgba(0,230,118,.07);border-color:rgba(0,230,118,.3);color:var(--green);}
+  .api-banner.disconnected{background:rgba(255,23,68,.07);border-color:rgba(255,23,68,.3);color:var(--red);}
+  .api-banner.checking{background:rgba(0,229,255,.07);border-color:rgba(0,229,255,.3);color:var(--accent);}
+  .api-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .api-dot.on{background:var(--green);animation:pulse 1.2s infinite;}
+  .api-dot.off{background:var(--red);}
+  .api-dot.chk{background:var(--accent);animation:pulse .8s infinite;}
+  .api-mode-toggle{margin-left:auto;background:var(--card);border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-weight:700;}
+  .api-mode-toggle:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ── STATUS HERO ── */
+  .status-hero{background:linear-gradient(135deg,#071526,#0a2035);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden;}
+  .status-hero::before{content:'';position:absolute;top:-40px;right:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.08),transparent 70%);pointer-events:none;}
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+  .hero-status{display:flex;align-items:center;gap:8px;}
+  .hero-dot{width:10px;height:10px;border-radius:50%;background:var(--muted);transition:background .3s;}
+  .hero-dot.running{background:var(--green);animation:pulse 1s infinite;}
+  .hero-dot.stopped{background:var(--red);}
+  .hero-label{font-family:'Orbitron',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);}
+  .hero-label.running{color:var(--green);}
+  .hero-label.stopped{color:var(--red);}
+  .hero-session{font-size:11px;color:var(--muted);}
+  .hero-pnl{font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;line-height:1;transition:color .3s;}
+  .hero-pnl.pos{color:var(--green);}
+  .hero-pnl.neg{color:var(--red);}
+  .hero-pnl.zero{color:var(--text);}
+  .hero-pnl-label{font-size:11px;color:var(--muted);margin-top:3px;}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+  .hstat{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center;}
+  .hstat-val{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;}
+  .hstat-lbl{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:.5px;}
+  .winrate-bar{height:4px;background:var(--border);border-radius:2px;margin-top:10px;overflow:hidden;}
+  .winrate-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--accent));border-radius:2px;transition:width .5s;}
+
+  /* TP/SL progress */
+  .tp-progress-wrap{margin-top:10px;}
+  .tp-progress-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px;}
+  .tp-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+  .tp-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .5s;}
+
+  /* ── CONFIG CARD ── */
+  .config-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;}
+  .config-title{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--accent);letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .config-title::after{content:'';flex:1;height:1px;background:var(--border);}
+  .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .config-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .cfg-field{display:flex;flex-direction:column;gap:4px;}
+  .cfg-label{font-size:11px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;}
+  .cfg-input-wrap{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .2s;}
+  .cfg-input-wrap:focus-within{border-color:var(--accent);}
+  .cfg-prefix{padding:0 10px;color:var(--muted);font-size:14px;font-weight:700;border-right:1px solid var(--border);}
+  .cfg-input{background:transparent;border:none;outline:none;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:600;padding:9px 10px;width:100%;}
+  .cfg-suffix{padding:0 10px;color:var(--muted);font-size:12px;border-left:1px solid var(--border);}
+
+  /* MARKET TAB SELECT */
+  .seg-ctrl{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .seg-btn{flex:1;padding:9px 4px;text-align:center;cursor:pointer;font-weight:700;font-size:12px;color:var(--muted);transition:all .2s;white-space:nowrap;}
+  .seg-btn.active{background:rgba(0,229,255,.12);color:var(--accent);}
+
+  /* TRADE TYPE SELECT */
+  .type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+  .type-btn{padding:10px 4px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:center;font-weight:700;font-size:12px;color:var(--muted);transition:all .2s;}
+  .type-btn.sel{border-width:2px;}
+  .type-btn.sel-even{border-color:var(--green);background:rgba(0,230,118,.1);color:var(--green);}
+  .type-btn.sel-odd{border-color:var(--red);background:rgba(255,23,68,.1);color:var(--red);}
+  .type-btn.sel-over{border-color:#00b0ff;background:rgba(0,176,255,.1);color:#00b0ff;}
+  .type-btn.sel-under{border-color:#ffab40;background:rgba(255,171,64,.1);color:#ffab40;}
+  .type-btn.sel-matches{border-color:var(--purple);background:rgba(124,77,255,.1);color:var(--purple);}
+  .type-btn.sel-differs{border-color:#26c6da;background:rgba(38,198,218,.1);color:#26c6da;}
+  .type-icon{font-size:18px;display:block;margin-bottom:3px;}
+
+  /* ── VOL CAROUSEL ── */
+  .vol-carousel{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
+  .vol-carousel::-webkit-scrollbar{display:none;}
+  .vol-pill{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:68px;padding:10px 8px;border-radius:12px;cursor:pointer;font-weight:700;border:1.5px solid var(--border);transition:all .25s;background:var(--surface);flex-shrink:0;position:relative;overflow:hidden;}
+  .vol-pill::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent),var(--green));opacity:0;transition:opacity .25s;}
+  .vol-pill.sel::before{opacity:.12;}
+  .vol-pill.sel{border-color:var(--accent);color:var(--accent);}
+  .vol-pill .vnum{font-family:'Orbitron',sans-serif;font-size:14px;line-height:1;position:relative;z-index:1;}
+  .vol-pill .vsub{font-size:10px;color:var(--muted);margin-top:3px;position:relative;z-index:1;}
+  .vol-pill.sel .vsub{color:var(--accent);}
+  .vol-sep{width:1px;background:var(--border);align-self:stretch;flex-shrink:0;margin:0 2px;}
+
+  /* STRATEGY */
+  .strategy-row{display:flex;gap:8px;}
+  .strat-btn{flex:1;padding:12px 6px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:center;transition:all .2s;}
+  .strat-btn.sel{border-color:var(--gold);background:rgba(255,215,64,.08);}
+  .strat-icon{font-size:20px;display:block;margin-bottom:4px;}
+  .strat-name{font-weight:700;font-size:12px;color:var(--text);}
+  .strat-desc{font-size:10px;color:var(--muted);margin-top:2px;}
+  .strat-btn.sel .strat-name{color:var(--gold);}
+  .mart-mult-row{display:flex;gap:8px;margin-top:10px;}
+  .mult-btn{flex:1;padding:8px;border-radius:8px;background:var(--surface);border:1px solid var(--border);cursor:pointer;font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;color:var(--muted);text-align:center;transition:all .2s;}
+  .mult-btn.sel{border-color:var(--gold);background:rgba(255,215,64,.1);color:var(--gold);}
+
+  /* RECENT TRADES LOG */
+  .log-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:12px;}
+  .log-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);}
+  .log-title{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--accent);letter-spacing:1px;}
+  .log-clear{font-size:11px;color:var(--muted);cursor:pointer;padding:4px 8px;border:1px solid var(--border);border-radius:6px;}
+  .log-clear:hover{color:var(--red);border-color:var(--red);}
+  .log-body{max-height:240px;overflow-y:auto;}
+  .log-body::-webkit-scrollbar{width:4px;}
+  .log-body::-webkit-scrollbar-track{background:var(--surface);}
+  .log-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .log-empty{text-align:center;padding:30px;color:var(--muted);font-size:13px;}
+  .log-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(26,48,80,.4);animation:slideIn .2s ease;}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+  .log-item:last-child{border-bottom:none;}
+  .log-badge{min-width:60px;padding:3px 8px;border-radius:6px;font-family:'Orbitron',sans-serif;font-size:10px;font-weight:700;text-align:center;}
+  .badge-win{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3);}
+  .badge-loss{background:rgba(255,23,68,.15);color:var(--red);border:1px solid rgba(255,23,68,.3);}
+  .badge-open{background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.2);}
+  .log-info{flex:1;}
+  .log-type{font-weight:700;font-size:13px;}
+  .log-meta{font-size:11px;color:var(--muted);}
+  .log-pnl{font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;}
+  .log-pnl.win{color:var(--green);}.log-pnl.loss{color:var(--red);}
+
+  /* ACTION BUTTONS */
+  .action-area{position:fixed;bottom:60px;left:0;right:0;padding:10px 14px;background:linear-gradient(0deg,var(--bg) 60%,transparent);z-index:50;}
+  .action-inner{max-width:680px;margin:0 auto;display:flex;gap:10px;}
+  .btn-start{flex:1;padding:16px;border:none;border-radius:12px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:15px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,var(--green),#00c853);color:#000;box-shadow:0 4px 24px rgba(0,230,118,.35);transition:transform .15s,box-shadow .15s;}
+  .btn-start:hover{transform:scale(1.02);}
+  .btn-start:active{transform:scale(.97);}
+  .btn-start:disabled{background:linear-gradient(135deg,#1a3a1a,#1a4a1a);color:var(--muted);box-shadow:none;cursor:not-allowed;}
+  .btn-stop{padding:16px 20px;border:2px solid var(--red);border-radius:12px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;background:rgba(255,23,68,.1);color:var(--red);transition:all .15s;display:none;}
+  .btn-stop:hover{background:rgba(255,23,68,.2);}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100;}
+  .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;cursor:pointer;color:var(--muted);font-size:10px;letter-spacing:.5px;font-weight:600;transition:color .2s;text-decoration:none;}
+  .bnav-btn.active{color:var(--accent);}
+  .bnav-btn .bicon{font-size:20px;}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:30px;font-weight:600;opacity:0;transition:all .3s;z-index:999;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.toast-win{border-color:var(--green);}
+  #toast.toast-loss{border-color:var(--red);}
+
+  @media(min-width:768px){.action-area{position:static;padding:0;background:none;margin-bottom:12px;}.action-inner{margin:0;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-back" href="trade.html">← Trade</a>
+  <div class="nav-center">
+    <div class="live-dot" id="navDot"></div>
+    <span class="nav-title" id="navTitle">AUTO TRADE</span>
+  </div>
+  <span class="nav-balance" id="navBal">$0.00</span>
+</nav>
+
+<div class="page">
+
+  <!-- API CONNECTION BANNER -->
+  <div class="api-banner checking" id="apiBanner">
+    <div class="api-dot chk" id="apiDot"></div>
+    <div style="flex:1;">
+      <span id="apiStatusText">Checking backend connection...</span>
+      <span id="apiModeLabel" style="margin-left:8px;font-size:10px;opacity:.7;"></span>
+    </div>
+    <button class="api-mode-toggle" id="apiModeBtn" onclick="toggleApiMode()">Switch Mode</button>
+  </div>
+
+  <!-- STATUS HERO -->
+  <div class="status-hero">
+    <div class="hero-top">
+      <div class="hero-status">
+        <div class="hero-dot" id="heroDot"></div>
+        <span class="hero-label" id="heroLabel">IDLE</span>
+      </div>
+      <div class="hero-session" id="heroSession">Session: 00:00</div>
+    </div>
+    <div class="hero-pnl zero" id="heroPnl">$0.00</div>
+    <div class="hero-pnl-label">Total P&amp;L this session</div>
+    <div class="hero-stats">
+      <div class="hstat">
+        <div class="hstat-val" id="statTrades">0</div>
+        <div class="hstat-lbl">TRADES</div>
+      </div>
+      <div class="hstat">
+        <div class="hstat-val" style="color:var(--green)" id="statWins">0</div>
+        <div class="hstat-lbl">WINS</div>
+      </div>
+      <div class="hstat">
+        <div class="hstat-val" style="color:var(--red)" id="statLosses">0</div>
+        <div class="hstat-lbl">LOSSES</div>
+      </div>
+      <div class="hstat">
+        <div class="hstat-val" style="color:var(--gold)" id="statWR">0%</div>
+        <div class="hstat-lbl">WIN RATE</div>
+      </div>
+    </div>
+    <div class="winrate-bar"><div class="winrate-fill" id="winrateFill" style="width:0%"></div></div>
+
+    <!-- TP/SL Bar -->
+    <div class="tp-progress-wrap" id="tpProgressWrap" style="display:none;">
+      <div class="tp-progress-label">
+        <span>Progress to Take Profit</span>
+        <span id="tpProgressPct">0%</span>
+      </div>
+      <div class="tp-bar"><div class="tp-bar-fill" id="tpBarFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- CONFIG: MARKET -->
+  <div class="config-card">
+    <div class="config-title">📊 Market & Trade Type</div>
+    <div style="margin-bottom:10px;">
+      <div class="cfg-label" style="margin-bottom:6px;">Market</div>
+      <div class="seg-ctrl">
+        <div class="seg-btn active" id="mkt-eo" onclick="setMarket('eo',this)">⚡ Even/Odd</div>
+        <div class="seg-btn" id="mkt-ou" onclick="setMarket('ou',this)">📊 Over/Under</div>
+        <div class="seg-btn" id="mkt-md" onclick="setMarket('md',this)">🎯 Match/Differ</div>
+      </div>
+    </div>
+    <div>
+      <div class="cfg-label" style="margin-bottom:6px;">Trade Direction</div>
+      <div class="type-grid" id="typeGrid"></div>
+    </div>
+  </div>
+
+  <!-- CONFIG: VOLATILITY CAROUSEL -->
+  <div class="config-card">
+    <div class="config-title">⚡ Volatility Index</div>
+    <div class="vol-carousel" id="volCarousel"></div>
+  </div>
+
+  <!-- CONFIG: STAKE & LIMITS -->
+  <div class="config-card">
+    <div class="config-title">💰 Stake & Risk Limits</div>
+    <div class="config-grid" style="margin-bottom:10px;">
+      <div class="cfg-field">
+        <div class="cfg-label">Stake per Trade</div>
+        <div class="cfg-input-wrap">
+          <span class="cfg-prefix">$</span>
+          <input class="cfg-input" id="cfgStake" type="number" min="1" value="10">
+        </div>
+      </div>
+      <div class="cfg-field">
+        <div class="cfg-label">Max Trades</div>
+        <div class="cfg-input-wrap">
+          <input class="cfg-input" id="cfgMaxTrades" type="number" min="1" value="50" style="padding-left:10px;">
+          <span class="cfg-suffix">trades</span>
+        </div>
+      </div>
+    </div>
+    <div class="config-grid">
+      <div class="cfg-field">
+        <div class="cfg-label" style="color:var(--green);">Take Profit</div>
+        <div class="cfg-input-wrap" style="border-color:rgba(0,230,118,.3);">
+          <span class="cfg-prefix" style="color:var(--green);">$</span>
+          <input class="cfg-input" id="cfgTP" type="number" min="1" value="200">
+        </div>
+      </div>
+      <div class="cfg-field">
+        <div class="cfg-label" style="color:var(--red);">Stop Loss</div>
+        <div class="cfg-input-wrap" style="border-color:rgba(255,23,68,.3);">
+          <span class="cfg-prefix" style="color:var(--red);">$</span>
+          <input class="cfg-input" id="cfgSL" type="number" min="1" value="100">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIG: STRATEGY -->
+  <div class="config-card">
+    <div class="config-title">🧠 Strategy</div>
+    <div class="strategy-row">
+      <div class="strat-btn sel" id="strat-fixed" onclick="setStrategy('fixed',this)">
+        <span class="strat-icon">🎯</span>
+        <div class="strat-name">Fixed</div>
+        <div class="strat-desc">Same stake always</div>
+      </div>
+      <div class="strat-btn" id="strat-martingale" onclick="setStrategy('martingale',this)">
+        <span class="strat-icon">📈</span>
+        <div class="strat-name">Martingale</div>
+        <div class="strat-desc">Double on loss</div>
+      </div>
+      <div class="strat-btn" id="strat-reverse" onclick="setStrategy('reverse',this)">
+        <span class="strat-icon">🔄</span>
+        <div class="strat-name">Reverse M.</div>
+        <div class="strat-desc">Double on win</div>
+      </div>
+    </div>
+    <div id="martOptions" style="display:none;margin-top:12px;">
+      <div class="cfg-label" style="margin-bottom:6px;">Multiplier on Loss</div>
+      <div class="mart-mult-row">
+        <div class="mult-btn sel" id="mult-2" onclick="setMult(2,this)">×2</div>
+        <div class="mult-btn" id="mult-25" onclick="setMult(2.5,this)">×2.5</div>
+        <div class="mult-btn" id="mult-3" onclick="setMult(3,this)">×3</div>
+        <div class="mult-btn" id="mult-4" onclick="setMult(4,this)">×4</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIG: DELAY & ACCOUNT -->
+  <div class="config-card">
+    <div class="config-title">⏱ Trade Interval & Account</div>
+    <div class="config-grid-3">
+      <div class="cfg-field">
+        <div class="cfg-label">Delay (sec)</div>
+        <div class="cfg-input-wrap">
+          <input class="cfg-input" id="cfgDelay" type="number" min="1" max="60" value="2" style="padding-left:10px;">
+          <span class="cfg-suffix">s</span>
+        </div>
+      </div>
+      <div class="cfg-field">
+        <div class="cfg-label">Tick Duration</div>
+        <div class="cfg-input-wrap">
+          <input class="cfg-input" id="cfgDuration" type="number" min="1" value="1" style="padding-left:10px;">
+          <span class="cfg-suffix">tick</span>
+        </div>
+      </div>
+      <div class="cfg-field">
+        <div class="cfg-label">Account</div>
+        <div class="cfg-input-wrap">
+          <select class="cfg-input" id="cfgAccount" style="padding-left:6px;cursor:pointer;" onchange="onAccountChange()">
+            <option value="demo">Demo</option>
+            <option value="real">Real</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRADE LOG -->
+  <div class="log-card">
+    <div class="log-header">
+      <span class="log-title">📋 Trade Log</span>
+      <span class="log-clear" onclick="clearLog()">Clear</span>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="log-empty">No trades yet. Start auto trading to see results here.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ACTION BUTTONS -->
+<div class="action-area">
+  <div class="action-inner">
+    <button class="btn-start" id="btnStart" onclick="startAuto()">▶ START AUTO TRADE</button>
+    <button class="btn-stop" id="btnStop" onclick="stopAuto()">⏹ STOP</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <a class="bnav-btn" href="trade.html"><span class="bicon">📈</span>Trade</a>
+  <a class="bnav-btn active"><span class="bicon">🤖</span>Auto</a>
+  <a class="bnav-btn" href="wallet.html"><span class="bicon">💰</span>Wallet</a>
+  <a class="bnav-btn" href="profile.html"><span class="bicon">👤</span>Profile</a>
+</div>
+
+<div id="toast"></div>
+
+<!-- Include api.js FIRST -->
+<script src="api.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════════ */
+const VOL_OPTIONS = [
+  {v:'10',tf:'1s'},{v:'25',tf:'1s'},{v:'50',tf:'1s'},{v:'75',tf:'1s'},{v:'100',tf:'1s'},
+  {v:'10',tf:''  },{v:'25',tf:''  },{v:'50',tf:''  },{v:'75',tf:''  },{v:'100',tf:''  }
+];
+
+const MARKET_TYPES = {
+  eo: [{id:'even',  icon:'🟢', label:'Even'},    {id:'odd',    icon:'🔴', label:'Odd'}],
+  ou: [{id:'over',  icon:'🔵', label:'Over 4'},  {id:'under',  icon:'🟠', label:'Under 5'}],
+  md: [{id:'matches',icon:'🟣',label:'Matches'}, {id:'differs',icon:'🩵', label:'Differs'}]
+};
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let useBackend = false;   // toggled by banner button
+let backendOnline = false;
+
+let cfg = {
+  market:'eo', tradeType:'even',
+  vol:'10', tf:'1s',
+  stake:10, maxTrades:50,
+  takeProfit:200, stopLoss:100,
+  strategy:'fixed', multiplier:2,
+  delay:2, duration:1, account:'demo'
+};
+
+let session = {
+  running:false, trades:0, wins:0, losses:0, pnl:0,
+  startBalance:0, currentStake:10, startTime:null,
+  clockTimer:null, tradeTimer:null,
+  pollTimer:null,   // backend poll
+  sessionId:null
+};
+
+let balance = {demo:10000, real:0};
+let simulatedPrice = 9503.47;
+let logItems = [];
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+async function init(){
+  // Auth guard — redirect if not logged in
+  if(typeof AuthGuard !== 'undefined'){
+    if(!AuthGuard.require()) return;
+  }
+
+  buildVolCarousel();
+  renderTypeGrid();
+
+  // Try loading user from token
+  if(typeof TokenManager !== 'undefined' && TokenManager.isLoggedIn()){
+    const user = TokenManager.getUser();
+    if(user) document.getElementById('navBal').textContent = '...';
+  }
+
+  await checkBackendConnection();
+
+  // Balance sync every 30s if backend is online
+  if(backendOnline && typeof BalanceSync !== 'undefined'){
+    BalanceSync.start((demo, real) => {
+      balance.demo = demo;
+      balance.real = real;
+      updateBalanceDisplay();
+    }, 30000);
+  }
+
+  // Simulate price tick locally always (for UI even if backend is used for trades)
+  setInterval(() => { simulatedPrice += (Math.random() - 0.495) * 3.5; }, 1000);
+}
+
+/* ═══════════════════════════════════════════════════
+   BACKEND CONNECTION CHECK
+═══════════════════════════════════════════════════ */
+async function checkBackendConnection(){
+  setApiBanner('checking','Checking backend...','chk');
+  try {
+    if(typeof WalletAPI === 'undefined') throw new Error('api.js not loaded');
+    const data = await WalletAPI.getBalance();
+    balance.demo = data.demoBalance || 10000;
+    balance.real = data.realBalance || 0;
+    updateBalanceDisplay();
+    backendOnline = true;
+    useBackend = true;
+    setApiBanner('connected','🟢 Backend connected — Using live API (localhost:8080)','on');
+  } catch(e){
+    backendOnline = false;
+    useBackend = false;
+    setApiBanner('disconnected',
+      '🔴 Backend offline — Using simulation mode. Start your Spring Boot server.','off');
+  }
+}
+
+function setApiBanner(type, text, dotClass){
+  const banner = document.getElementById('apiBanner');
+  const dot    = document.getElementById('apiDot');
+  const label  = document.getElementById('apiStatusText');
+  const modeLabel = document.getElementById('apiModeLabel');
+  banner.className = 'api-banner ' + type;
+  dot.className = 'api-dot ' + dotClass;
+  label.textContent = text;
+  modeLabel.textContent = useBackend ? '(API Mode)' : '(Sim Mode)';
+  document.getElementById('apiModeBtn').textContent =
+    useBackend ? 'Use Simulation' : 'Use Backend';
+}
+
+function toggleApiMode(){
+  if(!backendOnline && !useBackend){
+    showToast('⚠️ Backend is offline. Start Spring Boot first.');
+    return;
+  }
+  useBackend = !useBackend;
+  setApiBanner(
+    useBackend ? 'connected' : 'disconnected',
+    useBackend ? '🟢 Using live API (localhost:8080)' : '⚡ Using simulation mode',
+    useBackend ? 'on' : 'off'
+  );
+  showToast(useBackend ? '🌐 Switched to Backend API' : '⚡ Switched to Simulation');
+}
+
+/* ═══════════════════════════════════════════════════
+   BALANCE
+═══════════════════════════════════════════════════ */
+function updateBalanceDisplay(){
+  document.getElementById('navBal').textContent = '$' +
+    balance[cfg.account].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function onAccountChange(){
+  cfg.account = document.getElementById('cfgAccount').value;
+  updateBalanceDisplay();
+}
+
+/* ═══════════════════════════════════════════════════
+   VOLATILITY CAROUSEL
+═══════════════════════════════════════════════════ */
+function buildVolCarousel(){
+  const wrap = document.getElementById('volCarousel');
+  wrap.innerHTML = '';
+  let lastV = null;
+  VOL_OPTIONS.forEach(item => {
+    if(lastV !== null && item.v !== lastV){
+      const sep = document.createElement('div');
+      sep.className = 'vol-sep';
+      wrap.appendChild(sep);
+    }
+    lastV = item.v;
+    const pill = document.createElement('div');
+    const isSel = item.v === cfg.vol && item.tf === cfg.tf;
+    pill.className = 'vol-pill' + (isSel ? ' sel' : '');
+    pill.innerHTML = `<span class="vnum">${item.v}</span><span class="vsub">${item.tf ? '1 sec' : 'Std'}</span>`;
+    pill.onclick = () => {
+      cfg.vol = item.v; cfg.tf = item.tf;
+      buildVolCarousel();
+      pill.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+    };
+    wrap.appendChild(pill);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   MARKET & TYPE
+═══════════════════════════════════════════════════ */
+function setMarket(mkt, el){
+  cfg.market = mkt;
+  document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  cfg.tradeType = MARKET_TYPES[mkt][0].id;
+  renderTypeGrid();
+}
+
+function renderTypeGrid(){
+  const grid = document.getElementById('typeGrid');
+  grid.innerHTML = MARKET_TYPES[cfg.market].map(t =>
+    `<div class="type-btn ${cfg.tradeType===t.id?'sel sel-'+t.id:''}" onclick="selectType('${t.id}')">
+      <span class="type-icon">${t.icon}</span>${t.label}
+    </div>`).join('');
+}
+
+function selectType(id){ cfg.tradeType = id; renderTypeGrid(); }
+
+/* ═══════════════════════════════════════════════════
+   STRATEGY
+═══════════════════════════════════════════════════ */
+function setStrategy(s, el){
+  cfg.strategy = s;
+  document.querySelectorAll('.strat-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('martOptions').style.display =
+    (s==='martingale'||s==='reverse')?'block':'none';
+}
+
+function setMult(m, el){
+  cfg.multiplier = m;
+  document.querySelectorAll('.mult-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* ═══════════════════════════════════════════════════
+   START AUTO TRADE
+═══════════════════════════════════════════════════ */
+async function startAuto(){
+  // Read inputs
+  cfg.stake      = parseFloat(document.getElementById('cfgStake').value)    || 10;
+  cfg.maxTrades  = parseInt(document.getElementById('cfgMaxTrades').value)   || 50;
+  cfg.takeProfit = parseFloat(document.getElementById('cfgTP').value)        || 200;
+  cfg.stopLoss   = parseFloat(document.getElementById('cfgSL').value)        || 100;
+  cfg.delay      = parseFloat(document.getElementById('cfgDelay').value)     || 2;
+  cfg.duration   = parseInt(document.getElementById('cfgDuration').value)    || 1;
+  cfg.account    = document.getElementById('cfgAccount').value;
+
+  if(cfg.stake < 1){ showToast('⚠️ Minimum stake is $1'); return; }
+  if(balance[cfg.account] < cfg.stake){ showToast('❌ Insufficient balance'); return; }
+
+  // Reset session
+  session.running      = true;
+  session.trades       = 0;
+  session.wins         = 0;
+  session.losses       = 0;
+  session.pnl          = 0;
+  session.startBalance = balance[cfg.account];
+  session.currentStake = cfg.stake;
+  session.startTime    = Date.now();
+  session.sessionId    = null;
+
+  setUIRunning(true);
+  updateStats();
+  document.getElementById('tpProgressWrap').style.display = 'block';
+  showToast('🤖 Auto trade started!');
+  session.clockTimer = setInterval(updateSessionClock, 1000);
+
+  if(useBackend){
+    await startBackendSession();
+  } else {
+    runNextSimTrade();
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   BACKEND SESSION (via AutoTradeBridge from api.js)
+═══════════════════════════════════════════════════ */
+async function startBackendSession(){
+  try {
+    const pollTimer = await AutoTradeBridge.startBackendSession(
+      {
+        account:   cfg.account,
+        market:    cfg.market,
+        tradeType: cfg.tradeType,
+        vol:       cfg.vol,
+        tf:        cfg.tf,
+        stake:     cfg.stake,
+        maxTrades: cfg.maxTrades,
+        takeProfit:cfg.takeProfit,
+        stopLoss:  cfg.stopLoss,
+        strategy:  cfg.strategy,
+        multiplier:cfg.multiplier,
+        delay:     cfg.delay,
+        duration:  cfg.duration
+      },
+      (status) => {
+        // Called every 2 seconds by AutoTradeBridge
+        syncFromBackendStatus(status);
+      },
+      (final) => {
+        // Session ended on backend
+        const reason = final.stopReason || (final.error ? '❌ Error: '+final.error : '⏹ Session ended');
+        stopAuto(reason);
+      }
+    );
+    session.pollTimer = pollTimer;
+    showToast('🌐 Connected to backend session');
+  } catch(err){
+    showToast('❌ Backend error: ' + err.message + ' — switching to simulation');
+    useBackend = false;
+    setApiBanner('disconnected','⚡ Simulation mode (backend error)','off');
+    runNextSimTrade();
+  }
+}
+
+function syncFromBackendStatus(status){
+  if(!status) return;
+  const prevTrades = session.trades;
+  session.trades  = status.trades  || session.trades;
+  session.wins    = status.wins    || session.wins;
+  session.losses  = status.losses  || session.losses;
+  session.pnl     = typeof status.pnl === 'number' ? status.pnl : session.pnl;
+
+  // Sync balance
+  if(typeof status.balance === 'number'){
+    balance[cfg.account] = status.balance;
+    updateBalanceDisplay();
+  }
+
+  updateStats();
+
+  // Add log entry for new trades
+  if(status.lastTrade){
+    const lt = status.lastTrade;
+    const win = lt.pnl > 0;
+    addLogItem(Date.now(), win?'win':'loss', cfg.tradeType, cfg.stake,
+      lt.entryPrice||simulatedPrice.toFixed(2), lt.pnl);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   SIMULATION ENGINE (when backend is offline)
+═══════════════════════════════════════════════════ */
+function runNextSimTrade(){
+  if(!session.running) return;
+  if(session.trades >= cfg.maxTrades){ stopAuto('✅ Max trades reached'); return; }
+  if(balance[cfg.account] < session.currentStake){ stopAuto('❌ Insufficient balance'); return; }
+
+  balance[cfg.account] -= session.currentStake;
+  updateBalanceDisplay();
+
+  const stakeUsed  = session.currentStake;
+  const digit      = Math.floor(simulatedPrice * 100) % 10;
+  const entryPrice = simulatedPrice.toFixed(2);
+  const tradeId    = Date.now();
+
+  addLogItem(tradeId, 'open', cfg.tradeType, stakeUsed, entryPrice, null);
+
+  setTimeout(() => {
+    if(!session.running) return;
+
+    const resDigit = Math.floor(simulatedPrice * 100) % 10;
+    let win = false;
+    switch(cfg.tradeType){
+      case 'even':    win = resDigit%2===0; break;
+      case 'odd':     win = resDigit%2!==0; break;
+      case 'over':    win = resDigit>4;     break;
+      case 'under':   win = resDigit<5;     break;
+      case 'matches': win = resDigit===digit; break;
+      case 'differs': win = resDigit!==digit; break;
+    }
+
+    const payout   = win ? stakeUsed*1.95 : 0;
+    const tradePnl = win ? +(payout-stakeUsed).toFixed(2) : -stakeUsed;
+
+    if(win) balance[cfg.account] += payout;
+    session.trades++;
+    if(win) session.wins++; else session.losses++;
+    session.pnl = +(balance[cfg.account] - session.startBalance).toFixed(2);
+
+    updateBalanceDisplay();
+    updateStats();
+    updateLogItem(tradeId, win?'win':'loss', tradePnl);
+    showToast(win?`✅ WIN +$${(payout-stakeUsed).toFixed(2)}`:`❌ LOSS −$${stakeUsed}`,
+              win?'win':'loss');
+
+    // Strategy stake adjustment
+    if(cfg.strategy==='martingale'){
+      session.currentStake = win ? cfg.stake : +(session.currentStake*cfg.multiplier).toFixed(2);
+    } else if(cfg.strategy==='reverse'){
+      session.currentStake = win ? +(session.currentStake*cfg.multiplier).toFixed(2) : cfg.stake;
+    } else {
+      session.currentStake = cfg.stake;
+    }
+
+    // Check TP / SL
+    if(session.pnl >= cfg.takeProfit){
+      stopAuto(`🏆 Take Profit hit! +$${session.pnl.toFixed(2)}`); return;
+    }
+    if(session.pnl <= -cfg.stopLoss){
+      stopAuto(`🛑 Stop Loss hit! -$${Math.abs(session.pnl).toFixed(2)}`); return;
+    }
+    if(!session.running) return;
+
+    session.tradeTimer = setTimeout(runNextSimTrade, cfg.delay * 1000);
+  }, 1200);
+}
+
+/* ═══════════════════════════════════════════════════
+   STOP AUTO TRADE
+═══════════════════════════════════════════════════ */
+async function stopAuto(reason){
+  session.running = false;
+  clearTimeout(session.tradeTimer);
+  clearInterval(session.clockTimer);
+
+  // If backend session is running, stop it
+  if(useBackend && session.pollTimer){
+    clearInterval(session.pollTimer);
+    session.pollTimer = null;
+    try {
+      await AutoTradingAPI.stop();
+    } catch(e){ /* ignore */ }
+  }
+
+  setUIRunning(false);
+  const pnl = session.pnl;
+  const msg = reason || `⏹ Stopped. P&L: ${pnl>=0?'+':''}$${pnl.toFixed(2)}`;
+  showToast(msg, pnl>=0?'win':'loss');
+
+  // Refresh balance from backend after stop
+  if(useBackend){
+    try {
+      const data = await WalletAPI.getBalance();
+      balance.demo = data.demoBalance;
+      balance.real = data.realBalance;
+      updateBalanceDisplay();
+    } catch(e){}
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   UI UPDATES
+═══════════════════════════════════════════════════ */
+function setUIRunning(running){
+  const heroDot  = document.getElementById('heroDot');
+  const heroLbl  = document.getElementById('heroLabel');
+  const navDot   = document.getElementById('navDot');
+  const navTitle = document.getElementById('navTitle');
+  const btnStart = document.getElementById('btnStart');
+  const btnStop  = document.getElementById('btnStop');
+
+  if(running){
+    heroDot.className  = 'hero-dot running';
+    heroLbl.textContent= 'RUNNING';
+    heroLbl.className  = 'hero-label running';
+    navDot.className   = 'live-dot running';
+    navTitle.textContent='AUTO TRADING';
+    btnStart.style.display = 'none';
+    btnStop.style.display  = 'block';
+  } else {
+    heroDot.className  = 'hero-dot stopped';
+    heroLbl.textContent= 'STOPPED';
+    heroLbl.className  = 'hero-label stopped';
+    navDot.className   = 'live-dot';
+    navTitle.textContent='AUTO TRADE';
+    btnStart.style.display = 'block';
+    btnStop.style.display  = 'none';
+  }
+}
+
+function updateStats(){
+  document.getElementById('statTrades').textContent  = session.trades;
+  document.getElementById('statWins').textContent    = session.wins;
+  document.getElementById('statLosses').textContent  = session.losses;
+  const wr = session.trades>0 ? Math.round(session.wins/session.trades*100) : 0;
+  document.getElementById('statWR').textContent      = wr+'%';
+  document.getElementById('winrateFill').style.width = wr+'%';
+
+  const pnlEl = document.getElementById('heroPnl');
+  const pnl   = session.pnl;
+  pnlEl.textContent  = (pnl>=0?'+':'') + '$' + Math.abs(pnl).toFixed(2);
+  pnlEl.className    = 'hero-pnl ' + (pnl>0?'pos':pnl<0?'neg':'zero');
+
+  // TP progress bar
+  const tp       = cfg.takeProfit || 1;
+  const progress = Math.max(0, Math.min(100, (pnl/tp)*100));
+  document.getElementById('tpBarFill').style.width   = progress+'%';
+  document.getElementById('tpProgressPct').textContent= Math.round(progress)+'%';
+}
+
+function updateSessionClock(){
+  const elapsed = Math.floor((Date.now() - session.startTime) / 1000);
+  const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+  const s = String(elapsed%60).padStart(2,'0');
+  document.getElementById('heroSession').textContent = `Session: ${m}:${s}`;
+}
+
+/* ═══════════════════════════════════════════════════
+   TRADE LOG
+═══════════════════════════════════════════════════ */
+function addLogItem(id, status, type, stake, entry, pnl){
+  logItems.unshift({id, status, type, stake, entry, pnl, time:new Date().toLocaleTimeString()});
+  renderLog();
+}
+
+function updateLogItem(id, status, pnl){
+  const item = logItems.find(i => i.id===id);
+  if(item){ item.status=status; item.pnl=pnl; }
+  renderLog();
+}
+
+function renderLog(){
+  const body = document.getElementById('logBody');
+  if(logItems.length===0){
+    body.innerHTML='<div class="log-empty">No trades yet. Start auto trading to see results here.</div>';
+    return;
+  }
+  body.innerHTML = logItems.slice(0,40).map(item => `
+    <div class="log-item">
+      <span class="log-badge ${item.status==='win'?'badge-win':item.status==='loss'?'badge-loss':'badge-open'}">
+        ${item.status==='win'?'✅ WIN':item.status==='loss'?'❌ LOSS':'⏳ OPEN'}
+      </span>
+      <div class="log-info">
+        <div class="log-type">${item.type.toUpperCase()} · $${item.stake}</div>
+        <div class="log-meta">Entry: ${item.entry} · ${item.time}</div>
+      </div>
+      <div class="log-pnl ${item.status==='win'?'win':item.status==='loss'?'loss':''}">
+        ${item.pnl!==null?(item.pnl>=0?'+$':'-$')+Math.abs(item.pnl).toFixed(2):'…'}
+      </div>
+    </div>`).join('');
+}
+
+function clearLog(){
+  if(session.running){ showToast('⚠️ Stop auto trade first'); return; }
+  logItems=[];
+  renderLog();
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+let toastTimer;
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type?' toast-'+type:'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+init();
+</script>
+</body>
+</html>

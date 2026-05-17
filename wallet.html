@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>JustBinary – Wallet</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#050b14; --surface:#0c1624; --card:#0f1e30; --card2:#131f32;
+    --border:rgba(255,255,255,0.07); --border2:rgba(0,229,255,0.15);
+    --cyan:#00e5ff; --pink:#ff1744; --yellow:#ffd740; --purple:#a855f7;
+    --green:#00e676; --orange:#ff7849; --gold:#ffd740;
+    --text:#e0f0ff; --muted:#5a7a99;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:100%;min-height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:15px;overflow-x:hidden;}
+
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 60% 40% at 10% 10%,rgba(0,229,255,0.07) 0%,transparent 70%),
+      radial-gradient(ellipse 50% 50% at 90% 80%,rgba(255,23,68,0.06) 0%,transparent 70%),
+      radial-gradient(ellipse 40% 40% at 50% 50%,rgba(168,85,247,0.04) 0%,transparent 70%);
+  }
+
+  /* ─── NAV ─── */
+  nav{
+    position:sticky;top:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px;
+    background:rgba(5,11,20,0.92);
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(12px);
+  }
+  .nav-logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;letter-spacing:1px;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-right{display:flex;align-items:center;gap:8px;}
+  .nav-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--orange));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;cursor:pointer;box-shadow:0 0 12px rgba(255,23,68,0.3);}
+  .live-badge{display:flex;align-items:center;gap:5px;background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.25);padding:4px 10px;border-radius:50px;font-size:11px;font-weight:600;color:var(--green);letter-spacing:.5px;}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;box-shadow:0 0 6px var(--green);}
+
+  /* ─── MAIN ─── */
+  .main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:14px 14px 80px;}
+
+  /* ─── HERO BALANCE CARD ─── */
+  .wallet-hero{
+    position:relative;border-radius:24px;overflow:hidden;
+    padding:24px;margin-bottom:14px;
+    background:linear-gradient(135deg,#0d1a2e 0%,#0a1520 50%,#071218 100%);
+    border:1px solid var(--border2);
+    animation:fadeUp .5s ease both;
+  }
+  .wallet-hero::before{
+    content:'';position:absolute;top:-80px;right:-80px;width:280px;height:280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(0,229,255,0.14),transparent 70%);pointer-events:none;
+  }
+  .wallet-hero::after{
+    content:'';position:absolute;bottom:-80px;left:-40px;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,rgba(168,85,247,0.1),transparent 70%);pointer-events:none;
+  }
+
+  .acc-toggle{display:flex;gap:6px;margin-bottom:16px;position:relative;z-index:1;}
+  .acc-tab{padding:5px 14px;border-radius:50px;font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;border:1px solid var(--border);color:var(--muted);transition:all .2s;}
+  .acc-tab.active{background:rgba(0,229,255,.12);border-color:var(--cyan);color:var(--cyan);}
+
+  .wallet-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;position:relative;z-index:1;}
+  .balance-amount{font-size:clamp(2rem,8vw,3.2rem);font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:6px;position:relative;z-index:1;}
+  .balance-amount .cur{font-size:.4em;color:var(--cyan);vertical-align:super;font-weight:600;}
+  .balance-change{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--green);background:rgba(0,230,118,.1);padding:3px 10px;border-radius:50px;margin-bottom:18px;font-family:'DM Mono',monospace;position:relative;z-index:1;}
+
+  .wallet-stats{display:flex;gap:20px;flex-wrap:wrap;position:relative;z-index:1;}
+  .stat-item .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:3px;}
+  .stat-item .stat-val{font-size:1.1rem;font-weight:700;font-family:'DM Mono',monospace;}
+
+  .chip-wrap{position:absolute;top:22px;right:20px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:1;}
+  .chip{width:46px;height:34px;background:linear-gradient(135deg,#d4af37,#f5e642,#c9970c);border-radius:7px;box-shadow:0 4px 14px rgba(212,175,55,.4);position:relative;}
+  .chip::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:32px;height:24px;border:1.5px solid rgba(0,0,0,.2);border-radius:4px;}
+  .card-num{font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,.35);letter-spacing:2px;}
+
+  /* ─── QUICK ACTIONS ─── */
+  .quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;animation:fadeUp .5s .1s ease both;}
+  .qa-btn{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;
+    padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:7px;
+    cursor:pointer;transition:all .22s;position:relative;overflow:hidden;text-decoration:none;
+  }
+  .qa-btn::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at center,var(--glow,rgba(0,229,255,.05)),transparent 70%);opacity:0;transition:opacity .3s;}
+  .qa-btn:hover{transform:translateY(-3px);border-color:var(--accent,var(--cyan));box-shadow:0 6px 24px var(--glow,rgba(0,229,255,.2));}
+  .qa-btn:hover::before{opacity:1;}
+  .qa-btn:active{transform:scale(.96);}
+  .qa-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;}
+  .qa-label{font-size:11px;font-weight:600;color:var(--muted);}
+  .qa-trade{--accent:var(--yellow);--glow:rgba(255,215,64,.2);}.qa-trade .qa-icon{background:rgba(255,215,64,.1);color:var(--yellow);}
+  .qa-history{--accent:var(--purple);--glow:rgba(168,85,247,.2);}.qa-history .qa-icon{background:rgba(168,85,247,.1);color:var(--purple);}
+  .qa-auto{--accent:var(--green);--glow:rgba(0,230,118,.2);}.qa-auto .qa-icon{background:rgba(0,230,118,.1);color:var(--green);}
+
+  /* ─── PANELS ─── */
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;}
+  .panel-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .panel-title{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);}
+  .panel-link{font-size:11px;color:var(--cyan);cursor:pointer;text-decoration:none;}
+
+  /* ─── GRID ─── */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;animation:fadeUp .5s .2s ease both;}
+  .grid-bottom{display:grid;grid-template-columns:1fr;gap:12px;animation:fadeUp .5s .3s ease both;}
+
+  /* ─── BAR CHART ─── */
+  .chart-bars{display:flex;align-items:flex-end;gap:6px;height:90px;}
+  .bar-group{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .bar-wrap{width:100%;display:flex;gap:2px;align-items:flex-end;height:72px;}
+  .bar{flex:1;border-radius:4px 4px 0 0;animation:grow .8s ease both;transform-origin:bottom;}
+  .bar.dep{background:linear-gradient(to top,var(--cyan),rgba(0,229,255,.3));}
+  .bar.wit{background:linear-gradient(to top,var(--pink),rgba(255,23,68,.3));}
+  .bar-month{font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;}
+
+  /* ─── TX LIST ─── */
+  .tx-list{display:flex;flex-direction:column;gap:6px;}
+  .tx-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;cursor:pointer;transition:background .2s;}
+  .tx-item:hover{background:var(--card2);}
+  .tx-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;}
+  .tx-info{flex:1;}
+  .tx-name{font-size:13px;font-weight:600;margin-bottom:2px;}
+  .tx-date{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;}
+  .tx-amt{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;}
+  .tx-amt.pos{color:var(--cyan);}
+  .tx-amt.neg{color:var(--pink);}
+  .tx-badge{font-size:9px;padding:2px 7px;border-radius:50px;font-weight:600;}
+  .tx-badge.completed{background:rgba(0,230,118,.12);color:var(--green);}
+  .tx-badge.pending{background:rgba(255,215,64,.12);color:var(--yellow);}
+  .tx-badge.failed{background:rgba(255,23,68,.12);color:var(--pink);}
+
+  /* ─── RING ─── */
+  .ring-wrap{position:relative;width:120px;height:120px;margin:0 auto 14px;}
+  .ring-wrap svg{transform:rotate(-90deg);width:100%;height:100%;}
+  .ring-bg{fill:none;stroke:rgba(255,255,255,.05);stroke-width:10;}
+  .ring-fill{fill:none;stroke-width:10;stroke-linecap:round;stroke-dasharray:339;stroke-dashoffset:102;animation:ringGrow 1.5s .4s ease both;}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring-pct{font-size:1.4rem;font-weight:800;color:var(--cyan);}
+  .ring-sub{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .ring-legend{display:flex;flex-direction:column;gap:8px;}
+  .legend-item{display:flex;align-items:center;justify-content:space-between;font-size:11px;}
+  .legend-left{display:flex;align-items:center;gap:6px;color:var(--muted);}
+  .legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .legend-right{font-family:'DM Mono',monospace;font-weight:600;}
+
+  /* ─── SECURITY ─── */
+  .security-list{display:flex;flex-direction:column;gap:12px;}
+  .sec-item{display:flex;align-items:center;justify-content:space-between;font-size:12px;}
+  .sec-label{color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .toggle{width:34px;height:19px;background:var(--green);border-radius:50px;position:relative;cursor:pointer;box-shadow:0 0 8px rgba(0,230,118,.3);transition:background .3s;flex-shrink:0;}
+  .toggle.off{background:var(--card2);box-shadow:none;}
+  .toggle::after{content:'';position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .3s;}
+  .toggle:not(.off)::after{left:17px;}
+
+  /* ─── BOTTOM NAV ─── */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(12,22,36,.96);border-top:1px solid var(--border);display:flex;z-index:100;backdrop-filter:blur(12px);}
+  .bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;cursor:pointer;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.4px;transition:color .2s;text-decoration:none;}
+  .bnav-btn.active{color:var(--cyan);}
+  .bnav-btn .bicon{font-size:20px;}
+
+  /* ─── TOAST ─── */
+  #toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--card);border:1px solid var(--green);color:var(--text);padding:10px 20px;border-radius:30px;font-weight:600;font-size:13px;opacity:0;transition:all .3s;z-index:999;pointer-events:none;white-space:nowrap;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes grow{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+  @keyframes ringGrow{from{stroke-dashoffset:339;}to{stroke-dashoffset:102;}}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+
+  /* ─── RESPONSIVE ─── */
+  @media(min-width:640px){
+    .main{display:grid;grid-template-columns:1fr;max-width:640px;}
+    .grid2{grid-template-columns:1fr 1fr;}
+    .chip-wrap{display:flex;}
+  }
+  @media(max-width:480px){
+    .chip-wrap{display:none;}
+    .wallet-stats{gap:14px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">JustBinary</span>
+  <div class="nav-right">
+    <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+    <div class="nav-avatar" id="navAvatar">JB</div>
+  </div>
+</nav>
+
+<div class="main">
+
+  <!-- ── HERO BALANCE ── -->
+  <div class="wallet-hero">
+    <div class="chip-wrap">
+      <div class="chip"></div>
+      <div class="card-num">•••• 4291</div>
+    </div>
+
+    <div class="acc-toggle">
+      <div class="acc-tab active" id="tabDemo" onclick="switchAccount('demo')">Demo</div>
+      <div class="acc-tab" id="tabReal" onclick="switchAccount('real')">Real</div>
+    </div>
+
+    <div class="wallet-label">Total Balance</div>
+    <div class="balance-amount" id="balanceDisplay">
+      <span class="cur">$</span><span id="balanceNum">9,910.91</span>
+    </div>
+    <div style="margin-bottom:10px;">
+      <span class="balance-change" id="balanceChange">▲ +12.4% this month</span>
+    </div>
+
+    <div class="wallet-stats">
+      <div class="stat-item">
+        <div class="stat-label">Total Deposited</div>
+        <div class="stat-val" style="color:var(--cyan);" id="totalDeposited">$120.00</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Total Withdrawn</div>
+        <div class="stat-val" style="color:var(--pink);" id="totalWithdrawn">$35.75</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Last Updated</div>
+        <div class="stat-val" style="font-size:.85rem;font-family:'DM Mono',monospace;color:var(--muted);" id="lastUpdated">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── QUICK ACTIONS ── -->
+  <div class="quick-actions">
+    <a class="qa-btn qa-trade" href="trade.html">
+      <div class="qa-icon">📈</div>
+      <div class="qa-label">Trade</div>
+    </a>
+    <a class="qa-btn qa-auto" href="autotrade.html">
+      <div class="qa-icon">🤖</div>
+      <div class="qa-label">Auto Trade</div>
+    </a>
+    <a class="qa-btn qa-history" href="history.html">
+      <div class="qa-icon">🕐</div>
+      <div class="qa-label">History</div>
+    </a>
+  </div>
+
+  <!-- ── CHART + TRANSACTIONS ── -->
+  <div class="grid2">
+
+    <!-- Bar Chart -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Activity</div>
+        <a class="panel-link" href="history.html">All →</a>
+      </div>
+      <div class="chart-bars" id="chartBars"></div>
+      <div style="display:flex;gap:12px;margin-top:8px;">
+        <div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);"><span style="width:8px;height:8px;border-radius:2px;background:var(--cyan);display:inline-block;"></span>Deposits</div>
+        <div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);"><span style="width:8px;height:8px;border-radius:2px;background:var(--pink);display:inline-block;"></span>Withdrawals</div>
+      </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Recent</div>
+        <a class="panel-link" href="history.html">All →</a>
+      </div>
+      <div class="tx-list" id="txList"></div>
+    </div>
+  </div>
+
+  <!-- ── PORTFOLIO + SECURITY ── -->
+  <div class="grid2" style="animation-delay:.3s;">
+
+    <!-- Portfolio ring -->
+    <div class="panel" style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div class="panel-title" style="align-self:flex-start;">Portfolio</div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="ring-fill" cx="60" cy="60" r="54" stroke="url(#rg)"/>
+          <defs>
+            <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00e5ff"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-pct">70%</div>
+          <div class="ring-sub">Active</div>
+        </div>
+      </div>
+      <div class="ring-legend" style="width:100%;">
+        <div class="legend-item">
+          <div class="legend-left"><span class="legend-dot" style="background:var(--cyan)"></span>Active Trades</div>
+          <div class="legend-right" style="color:var(--cyan)" id="activeTradesVal">$6,937</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-left"><span class="legend-dot" style="background:var(--purple)"></span>Available</div>
+          <div class="legend-right" style="color:var(--purple)" id="availableVal">$2,973</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security -->
+    <div class="panel">
+      <div class="panel-hdr">
+        <div class="panel-title">Security</div>
+      </div>
+      <div class="security-list">
+        <div class="sec-item">
+          <div class="sec-label">🔐 2FA Auth</div>
+          <div class="toggle" id="tog2fa"></div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-label">🔔 Trade Alerts</div>
+          <div class="toggle" id="togAlerts"></div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-label">🔒 JWT Lock</div>
+          <div class="toggle" id="togJWT"></div>
+        </div>
+        <div class="sec-item">
+          <div class="sec-label">📱 SMS Verify</div>
+          <div class="toggle off" id="togSMS"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase;">Demo Balance</div>
+        <button onclick="resetDemo()" style="width:100%;background:rgba(255,215,64,.08);border:1px solid rgba(255,215,64,.2);color:var(--yellow);border-radius:10px;padding:9px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;">↺ Reset Demo to $10,000</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ── BOTTOM NAV ── -->
+<div class="bottom-nav">
+  <a class="bnav-btn" href="trade.html"><span class="bicon">📈</span>Trade</a>
+  <a class="bnav-btn" href="trade.html"><span class="bicon">🕐</span>Positions</a>
+  <a class="bnav-btn active" href="wallet.html"><span class="bicon">💰</span>Wallet</a>
+  <a class="bnav-btn" href="profile.html"><span class="bicon">👤</span>Profile</a>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────
+let currentAccount = 'demo';
+let balance = { demo: 9910.91, real: 0.00 };
+let totalDeposited = { demo: 120.00, real: 0.00 };
+let totalWithdrawn = { demo: 35.75, real: 0.00 };
+
+// ─── TRANSACTIONS (mock) ─────────────────────────
+const mockTx = [
+  { icon:'💰', iconBg:'rgba(0,229,255,.1)', iconColor:'var(--cyan)', name:'M-Pesa Deposit', date:'Today · 21:55', amount:'+$50.00', cls:'pos', status:'completed' },
+  { icon:'📊', iconBg:'rgba(255,120,73,.1)', iconColor:'var(--orange)', name:'Trade Win #2841', date:'Today · 19:30', amount:'+$12.50', cls:'pos', status:'completed' },
+  { icon:'💸', iconBg:'rgba(255,23,68,.1)', iconColor:'var(--pink)', name:'Withdrawal', date:'Yesterday · 14:12', amount:'-$35.75', cls:'neg', status:'completed' },
+  { icon:'💰', iconBg:'rgba(0,229,255,.1)', iconColor:'var(--cyan)', name:'M-Pesa Deposit', date:'May 9 · 10:00', amount:'+$70.00', cls:'pos', status:'completed' },
+];
+
+const chartData = [
+  { month:'Jan', dep:45, wit:20 },
+  { month:'Feb', dep:60, wit:35 },
+  { month:'Mar', dep:40, wit:55 },
+  { month:'Apr', dep:75, wit:30 },
+  { month:'May', dep:90, wit:45 },
+  { month:'Jun', dep:55, wit:25 },
+];
+
+// ─── INIT ────────────────────────────────────────
+function init() {
+  updateBalanceDisplay();
+  renderChart();
+  renderTxList();
+  updateLastUpdated();
+  if (typeof WalletAPI !== 'undefined') loadFromAPI();
+}
+
+async function loadFromAPI() {
+  try {
+    const data = await WalletAPI.getBalance();
+    balance.demo = data.demoBalance || balance.demo;
+    balance.real = data.realBalance || balance.real;
+    updateBalanceDisplay();
+    showToast('💎 Balance synced from server');
+  } catch(e) {}
+  try {
+    const txData = await WalletAPI.getTransactions(0, 4, 'ALL');
+    if (txData && txData.content && txData.content.length > 0) renderAPITransactions(txData.content);
+  } catch(e) {}
+}
+
+function renderAPITransactions(txs) {
+  const list = document.getElementById('txList');
+  list.innerHTML = txs.map(tx => {
+    const isDeposit = tx.type === 'DEPOSIT';
+    const sign = isDeposit ? '+' : '-';
+    const cls = isDeposit ? 'pos' : 'neg';
+    const icon = isDeposit ? '💰' : '💸';
+    const iconBg = isDeposit ? 'rgba(0,229,255,.1)' : 'rgba(255,23,68,.1)';
+    const iconColor = isDeposit ? 'var(--cyan)' : 'var(--pink)';
+    const statusCls = (tx.status || '').toLowerCase();
+    return `
+      <div class="tx-item">
+        <div class="tx-icon" style="background:${iconBg};color:${iconColor};">${icon}</div>
+        <div class="tx-info">
+          <div class="tx-name">${tx.description || tx.type}</div>
+          <div class="tx-date">${formatDate(tx.createdAt)}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
+          <div class="tx-amt ${cls}">${sign}$${parseFloat(tx.amount).toFixed(2)}</div>
+          <div class="tx-badge ${statusCls}">${tx.status || ''}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ─── UI UPDATES ───────────────────────────────────
+function switchAccount(acc) {
+  currentAccount = acc;
+  document.getElementById('tabDemo').classList.toggle('active', acc === 'demo');
+  document.getElementById('tabReal').classList.toggle('active', acc === 'real');
+  updateBalanceDisplay();
+}
+
+function updateBalanceDisplay() {
+  const bal = balance[currentAccount];
+  animateCount(document.getElementById('balanceNum'), 0, bal, 900);
+  document.getElementById('totalDeposited').textContent = '$' + totalDeposited[currentAccount].toFixed(2);
+  document.getElementById('totalWithdrawn').textContent = '$' + totalWithdrawn[currentAccount].toFixed(2);
+  document.getElementById('activeTradesVal').textContent = '$' + (bal * 0.7).toFixed(0);
+  document.getElementById('availableVal').textContent    = '$' + (bal * 0.3).toFixed(0);
+}
+
+function animateCount(el, from, to, dur) {
+  const start = performance.now();
+  const step = ts => {
+    const p = Math.min((ts - start) / dur, 1);
+    const ease = 1 - Math.pow(1 - p, 3);
+    el.textContent = (from + (to - from) * ease).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function updateLastUpdated() {
+  const now = new Date();
+  document.getElementById('lastUpdated').textContent = 'Today, ' + now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+
+function getBalance() { return balance[currentAccount]; }
+
+// ─── CHART ────────────────────────────────────────
+function renderChart() {
+  document.getElementById('chartBars').innerHTML = chartData.map(d => `
+    <div class="bar-group">
+      <div class="bar-wrap">
+        <div class="bar dep" style="height:${d.dep}%"></div>
+        <div class="bar wit" style="height:${d.wit}%"></div>
+      </div>
+      <div class="bar-month">${d.month}</div>
+    </div>`).join('');
+}
+
+// ─── TX LIST ──────────────────────────────────────
+function renderTxList() {
+  document.getElementById('txList').innerHTML = mockTx.map(t => `
+    <div class="tx-item">
+      <div class="tx-icon" style="background:${t.iconBg};color:${t.iconColor};">${t.icon}</div>
+      <div class="tx-info">
+        <div class="tx-name">${t.name}</div>
+        <div class="tx-date">${t.date}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
+        <div class="tx-amt ${t.cls}">${t.amount}</div>
+        <div class="tx-badge ${t.status}">${t.status}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── DEMO RESET ───────────────────────────────────
+async function resetDemo() {
+  if (typeof WalletAPI !== 'undefined') {
+    try { await WalletAPI.resetDemo(); } catch(e) {}
+  }
+  balance.demo = 10000;
+  totalDeposited.demo = 0;
+  totalWithdrawn.demo = 0;
+  if (currentAccount === 'demo') updateBalanceDisplay();
+  showToast('🔄 Demo balance reset to $10,000');
+}
+
+// ─── SECURITY TOGGLES ─────────────────────────────
+document.querySelectorAll('.toggle').forEach(t => {
+  t.addEventListener('click', () => {
+    t.classList.toggle('off');
+    showToast(t.classList.contains('off') ? '🔓 Setting disabled' : '🔐 Setting enabled');
+  });
+});
+
+// ─── NAV AVATAR ───────────────────────────────────
+document.getElementById('navAvatar').addEventListener('click', () => {
+  window.location.href = 'profile.html';
+});
+
+// ─── TOAST ────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── AUTH & BALANCE SYNC ──────────────────────────
+if (typeof AuthGuard !== 'undefined') AuthGuard.require();
+if (typeof BalanceSync !== 'undefined') {
+  BalanceSync.start((demo, real) => {
+    balance.demo = demo;
+    balance.real = real;
+    updateBalanceDisplay();
+    updateLastUpdated();
+  }, 30000);
+}
+
+init();
+</script>
+</body>
+</html>

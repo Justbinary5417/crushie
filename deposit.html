@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>JustBinary — M-Pesa Deposit</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #0a0c0f;
+    --surface:  #111417;
+    --card:     #161a1f;
+    --border:   #1f2630;
+    --gold:     #f5a623;
+    --gold2:    #ffd166;
+    --gold-dim: rgba(245,166,35,.12);
+    --green:    #00c853;
+    --red:      #ff3d57;
+    --text:     #e8ecf2;
+    --muted:    #4a5568;
+    --font-h:   'Barlow Condensed', sans-serif;
+    --font-b:   'Barlow', sans-serif;
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-b); min-height:100vh; overflow-x:hidden; }
+
+  .candles-bg {
+    position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+    display:flex; align-items:flex-end; gap:4px; padding:0 20px; opacity:.07;
+  }
+  .candle { flex:1; display:flex; flex-direction:column; align-items:center; animation:candleFlicker linear infinite; }
+  .candle-wick  { width:2px; background:var(--gold); border-radius:1px; }
+  .candle-body  { width:70%; border-radius:2px; }
+  .candle.bull .candle-body { background:var(--green); }
+  .candle.bear .candle-body { background:var(--red); }
+  @keyframes candleFlicker { 0%,100%{opacity:.6} 50%{opacity:1} }
+
+  .ticker {
+    position:fixed; bottom:0; left:0; right:0; z-index:100;
+    background:#0d1117; border-top:1px solid var(--border);
+    height:32px; overflow:hidden; display:flex; align-items:center;
+  }
+  .ticker-track { display:flex; gap:40px; animation:tickerScroll 30s linear infinite; white-space:nowrap; }
+  .ticker-item { font-family:var(--font-h); font-size:.8rem; letter-spacing:.5px; display:flex; gap:8px; }
+  .ticker-item .pair { color:var(--muted); }
+  .ticker-item .price { color:var(--text); }
+  .ticker-item .change.up { color:var(--green); }
+  .ticker-item .change.dn { color:var(--red); }
+  @keyframes tickerScroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  nav {
+    position:sticky; top:0; z-index:90;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 28px; height:60px;
+    background:rgba(10,12,15,.92); backdrop-filter:blur(16px);
+    border-bottom:1px solid var(--border);
+  }
+  .logo { font-family:var(--font-h); font-size:1.5rem; font-weight:900; letter-spacing:1px; }
+  .logo .just { color:var(--text); }
+  .logo .bin  { color:var(--gold); }
+  .nav-links { display:flex; gap:6px; }
+  .nav-links a {
+    color:var(--muted); text-decoration:none; font-size:.82rem;
+    padding:5px 14px; border-radius:4px; transition:.2s; font-family:var(--font-h);
+    letter-spacing:.5px; text-transform:uppercase;
+  }
+  .nav-links a:hover { color:var(--text); background:var(--card); }
+  .nav-links a.active { color:var(--gold); border-bottom:2px solid var(--gold); }
+
+  main {
+    position:relative; z-index:1;
+    max-width:680px; margin:0 auto;
+    padding:44px 20px 80px;
+  }
+
+  .page-head { text-align:center; margin-bottom:36px; animation:fadeUp .5s ease both; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  .mpesa-badge {
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--gold-dim); border:1px solid rgba(245,166,35,.3);
+    padding:5px 16px; border-radius:100px; margin-bottom:14px;
+    font-family:var(--font-h); font-size:.85rem; letter-spacing:1px; color:var(--gold);
+    text-transform:uppercase;
+  }
+  .mpesa-dot { width:8px; height:8px; background:var(--gold); border-radius:50%; animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.5} }
+
+  .page-head h1 { font-family:var(--font-h); font-size:2.6rem; font-weight:900; letter-spacing:-1px; line-height:1; }
+  .page-head h1 em { color:var(--gold); font-style:normal; }
+  .page-head p { color:var(--muted); margin-top:8px; font-size:.9rem; }
+
+  .stats-strip {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--border); border-radius:10px; overflow:hidden;
+    margin-bottom:28px; animation:fadeUp .5s .1s ease both;
+  }
+  .stat-item { background:var(--surface); padding:14px 16px; text-align:center; }
+  .stat-val { font-family:var(--font-h); font-size:1.4rem; font-weight:800; color:var(--gold); }
+  .stat-lbl { font-size:.72rem; color:var(--muted); margin-top:2px; text-transform:uppercase; letter-spacing:.5px; }
+
+  .deposit-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    overflow:hidden; animation:fadeUp .5s .15s ease both; position:relative;
+  }
+  .deposit-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--gold), var(--gold2), var(--gold));
+    background-size:200% 100%; animation:shimmer 2.5s linear infinite;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  .card-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .mpesa-logo {
+    width:44px; height:44px; border-radius:8px;
+    background:linear-gradient(135deg,#4caf50,#1b5e20);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-h); font-size:.85rem; font-weight:900; color:#fff; letter-spacing:.5px;
+    border:1px solid rgba(76,175,80,.3); flex-shrink:0;
+  }
+  .card-header-text h2 { font-family:var(--font-h); font-size:1.2rem; font-weight:800; letter-spacing:.5px; }
+  .card-header-text p { font-size:.78rem; color:var(--muted); margin-top:2px; }
+  .card-body { padding:24px; }
+
+  .section-label {
+    font-family:var(--font-h); font-size:.8rem; color:var(--muted);
+    letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .amount-display {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:16px 20px; margin-bottom:14px; display:flex; align-items:center; gap:12px; transition:.2s;
+  }
+  .amount-display:focus-within { border-color:var(--gold); box-shadow:0 0 0 3px rgba(245,166,35,.1); }
+  .currency-flag { font-size:1.4rem; }
+  .amount-input-wrap { flex:1; }
+  .amount-label-sm { font-size:.7rem; color:var(--muted); font-family:var(--font-h); letter-spacing:.5px; text-transform:uppercase; }
+  .amount-input {
+    width:100%; background:transparent; border:none; outline:none;
+    color:var(--text); font-family:var(--font-h); font-size:2rem; font-weight:800; letter-spacing:-1px;
+  }
+  .amount-input::placeholder { color:var(--border); }
+  .currency-tag {
+    font-family:var(--font-h); font-size:.85rem; font-weight:700;
+    color:var(--gold); background:var(--gold-dim); border:1px solid rgba(245,166,35,.2);
+    padding:4px 12px; border-radius:6px; letter-spacing:.5px;
+  }
+
+  .presets { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:22px; }
+  .preset {
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:10px 6px; text-align:center; cursor:pointer;
+    font-family:var(--font-h); font-size:1rem; font-weight:700; color:var(--muted);
+    transition:.2s; position:relative; overflow:hidden;
+  }
+  .preset:hover { border-color:rgba(245,166,35,.4); color:var(--gold); background:var(--gold-dim); }
+  .preset.selected { border-color:var(--gold); color:var(--gold); background:var(--gold-dim); }
+  .preset.hot::after {
+    content:'HOT'; position:absolute; top:3px; right:3px;
+    font-size:.55rem; background:var(--gold); color:#000;
+    padding:1px 4px; border-radius:3px; font-weight:900;
+  }
+  .preset .ksh { font-size:.68rem; color:var(--muted); font-family:var(--font-b); font-weight:400; display:block; margin-top:1px; }
+
+  .phone-wrap {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    display:flex; align-items:center; overflow:hidden; margin-bottom:22px; transition:.2s;
+  }
+  .phone-wrap:focus-within { border-color:var(--gold); box-shadow:0 0 0 3px rgba(245,166,35,.1); }
+  .phone-prefix {
+    padding:14px 16px; background:rgba(255,255,255,.03); border-right:1px solid var(--border);
+    font-family:var(--font-h); font-size:.95rem; font-weight:700; color:var(--gold); white-space:nowrap;
+    display:flex; align-items:center; gap:8px;
+  }
+  .phone-flag { font-size:1.1rem; }
+  .phone-input {
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-family:var(--font-h); font-size:1.1rem; font-weight:600;
+    padding:14px 16px; letter-spacing:2px;
+  }
+  .phone-input::placeholder { color:var(--muted); letter-spacing:1px; }
+
+  .how-strip {
+    display:flex; margin-bottom:24px;
+    background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden;
+  }
+  .how-step { flex:1; padding:12px 14px; border-right:1px solid var(--border); display:flex; align-items:flex-start; gap:10px; }
+  .how-step:last-child { border-right:none; }
+  .how-num {
+    width:22px; height:22px; border-radius:50%; background:var(--gold-dim);
+    border:1px solid rgba(245,166,35,.3); display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-h); font-size:.75rem; font-weight:800; color:var(--gold); flex-shrink:0; margin-top:1px;
+  }
+  .how-text { font-size:.75rem; color:var(--muted); line-height:1.4; }
+  .how-text strong { color:var(--text); display:block; font-size:.8rem; }
+
+  .btn-mpesa {
+    width:100%; padding:17px; background:linear-gradient(135deg, #f5a623, #f7c05a);
+    color:#0a0c0f; font-family:var(--font-h); font-size:1.3rem; font-weight:900;
+    letter-spacing:1px; text-transform:uppercase; border:none; border-radius:10px; cursor:pointer;
+    transition:.2s; position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .btn-mpesa:disabled { opacity:.5; cursor:not-allowed; transform:none !important; }
+  .btn-mpesa::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg, rgba(255,255,255,.15), transparent); opacity:0; transition:.2s; }
+  .btn-mpesa:hover:not(:disabled)::before { opacity:1; }
+  .btn-mpesa:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 10px 40px rgba(245,166,35,.4); }
+  .btn-mpesa:active:not(:disabled) { transform:translateY(0); }
+  .btn-mpesa .btn-icon { font-size:1.2rem; }
+  .btn-mpesa .btn-sub { font-size:.68rem; font-weight:600; opacity:.7; display:block; text-transform:none; letter-spacing:0; margin-top:1px; }
+
+  .summary {
+    background:rgba(245,166,35,.05); border:1px solid rgba(245,166,35,.15);
+    border-radius:10px; padding:14px 18px; margin-top:16px;
+  }
+  .summary-row { display:flex; justify-content:space-between; padding:5px 0; font-size:.85rem; }
+  .summary-row span:first-child { color:var(--muted); }
+  .summary-row.total { border-top:1px solid rgba(245,166,35,.15); margin-top:4px; padding-top:10px; }
+  .summary-row.total span:last-child { color:var(--gold); font-family:var(--font-h); font-size:1.1rem; font-weight:800; }
+
+  /* Error message */
+  .error-msg {
+    background:rgba(255,61,87,.1); border:1px solid rgba(255,61,87,.3);
+    border-radius:8px; padding:10px 14px; margin-top:12px;
+    font-size:.85rem; color:var(--red); display:none;
+  }
+
+  .overlay {
+    position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.75);
+    backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .overlay.show { display:flex; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:32px 28px; max-width:380px; width:100%; text-align:center;
+    animation:modalPop .3s cubic-bezier(.34,1.56,.64,1) both; position:relative;
+  }
+  @keyframes modalPop { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:scale(1)} }
+  .modal-icon { font-size:3rem; margin-bottom:12px; }
+  .modal-title { font-family:var(--font-h); font-size:1.6rem; font-weight:900; margin-bottom:6px; }
+  .modal-sub { color:var(--muted); font-size:.88rem; line-height:1.5; margin-bottom:24px; }
+  .modal-sub strong { color:var(--text); }
+
+  .spinner-ring {
+    width:56px; height:56px; border:4px solid var(--border);
+    border-top-color:var(--gold); border-radius:50%;
+    animation:spin .8s linear infinite; margin:0 auto 20px;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .pin-hint {
+    background:var(--gold-dim); border:1px solid rgba(245,166,35,.2); border-radius:8px;
+    padding:12px 16px; margin-bottom:20px; font-size:.82rem; color:var(--gold);
+    font-family:var(--font-h); letter-spacing:.3px;
+  }
+  .modal-close {
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    color:var(--muted); padding:10px 24px; cursor:pointer; font-family:var(--font-h);
+    font-size:.9rem; font-weight:700; letter-spacing:.5px; transition:.2s;
+  }
+  .modal-close:hover { color:var(--text); border-color:var(--muted); }
+
+  /* Polling status */
+  .poll-status { font-size:.78rem; color:var(--muted); margin-bottom:16px; }
+  .poll-status span { color:var(--gold); }
+
+  .success-amount { font-family:var(--font-h); font-size:2.5rem; font-weight:900; color:var(--gold); margin:10px 0 4px; }
+  .success-check { font-size:3.5rem; }
+  .btn-done {
+    width:100%; padding:14px; background:linear-gradient(135deg,#f5a623,#f7c05a);
+    color:#000; font-family:var(--font-h); font-size:1.1rem; font-weight:900;
+    letter-spacing:1px; border:none; border-radius:8px; cursor:pointer; transition:.2s;
+  }
+  .btn-done:hover { opacity:.9; }
+
+  /* Failed state */
+  .fail-icon { font-size:3.5rem; }
+  .btn-retry {
+    width:100%; padding:14px; background:var(--card); border:1px solid var(--border);
+    color:var(--text); font-family:var(--font-h); font-size:1.1rem; font-weight:900;
+    letter-spacing:1px; border-radius:8px; cursor:pointer; transition:.2s; margin-top:10px;
+  }
+  .btn-retry:hover { border-color:var(--gold); color:var(--gold); }
+
+  .secure-note {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    margin-top:14px; font-size:.75rem; color:var(--muted); font-family:var(--font-h); letter-spacing:.3px;
+  }
+  .secure-note .lock { color:var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- Include api.js FIRST -->
+<script src="api.js"></script>
+
+<div class="candles-bg" id="candlesBg"></div>
+
+<div class="ticker"><div class="ticker-track" id="ticker"></div></div>
+
+<nav>
+  <div class="logo"><span class="just">JUST</span><span class="bin">BINARY</span></div>
+  <div class="nav-links">
+    <a href="trade.html">Trade</a>
+    <a href="wallet.html">Wallet</a>
+    <a href="#" class="active">Deposit</a>
+    <a href="withdraw.html">Withdraw</a>
+    <a href="profile.html">Profile</a>
+  </div>
+</nav>
+
+<main>
+
+  <div class="page-head">
+    <div class="mpesa-badge"><span class="mpesa-dot"></span>M-Pesa Instant Deposit</div>
+    <h1>Fund Your <em>Account</em><br/>via M-Pesa</h1>
+    <p>Enter amount & phone number — STK Push sent instantly to your phone</p>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-item"><div class="stat-val">$0.01</div><div class="stat-lbl">Min Deposit</div></div>
+    <div class="stat-item"><div class="stat-val">&lt;10s</div><div class="stat-lbl">Credit Time</div></div>
+    <div class="stat-item"><div class="stat-val">0%</div><div class="stat-lbl">Deposit Fee</div></div>
+  </div>
+
+  <div class="deposit-card">
+    <div class="card-header">
+      <div class="mpesa-logo">M</div>
+      <div class="card-header-text">
+        <h2>M-PESA STK PUSH</h2>
+        <p>Safaricom · Kenya · KES &amp; USD Accepted</p>
+      </div>
+    </div>
+
+    <div class="card-body">
+
+      <div class="section-label">Deposit Amount</div>
+      <div class="amount-display">
+        <span class="currency-flag">🇺🇸</span>
+        <div class="amount-input-wrap">
+          <div class="amount-label-sm">Amount in USD</div>
+          <input class="amount-input" type="number" id="amountUSD" placeholder="0.00" min="1" step="0.01" oninput="syncAmount('usd')"/>
+        </div>
+        <span class="currency-tag">USD</span>
+      </div>
+
+      <div class="amount-display" style="margin-top:-6px;margin-bottom:14px;">
+        <span class="currency-flag">🇰🇪</span>
+        <div class="amount-input-wrap">
+          <div class="amount-label-sm">Equivalent in KES</div>
+          <input class="amount-input" type="number" id="amountKES" placeholder="0.00" min="130" oninput="syncAmount('kes')"/>
+        </div>
+        <span class="currency-tag" style="color:#4caf50;background:rgba(76,175,80,.1);border-color:rgba(76,175,80,.2);">KES</span>
+      </div>
+
+      <div class="presets">
+        <div class="preset" onclick="setAmt(1)">$1<span class="ksh">KES 130</span></div>
+        <div class="preset" onclick="setAmt(5)">$5<span class="ksh">KES 650</span></div>
+        <div class="preset" onclick="setAmt(10)">$10<span class="ksh">KES 1,300</span></div>
+        <div class="preset hot" onclick="setAmt(25)">$25<span class="ksh">KES 3,250</span></div>
+        <div class="preset" onclick="setAmt(50)">$50<span class="ksh">KES 6,500</span></div>
+        <div class="preset" onclick="setAmt(100)">$100<span class="ksh">KES 13,000</span></div>
+        <div class="preset" onclick="setAmt(250)">$250<span class="ksh">KES 32,500</span></div>
+        <div class="preset" onclick="setAmt(500)">$500<span class="ksh">KES 65,000</span></div>
+      </div>
+
+      <div class="section-label">M-Pesa Phone Number</div>
+      <div class="phone-wrap">
+        <div class="phone-prefix"><span class="phone-flag">🇰🇪</span> +254</div>
+        <input class="phone-input" type="tel" id="phoneInput" placeholder="7XX XXX XXX" maxlength="9"/>
+      </div>
+
+      <div class="how-strip">
+        <div class="how-step">
+          <div class="how-num">1</div>
+          <div class="how-text"><strong>Enter Details</strong>Amount & M-Pesa number above</div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">2</div>
+          <div class="how-text"><strong>Check Phone</strong>STK Push sent to your Safaricom line</div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">3</div>
+          <div class="how-text"><strong>Enter PIN</strong>Confirm with your M-Pesa PIN to pay</div>
+        </div>
+      </div>
+
+      <div class="summary" id="summaryBox" style="display:none">
+        <div class="summary-row"><span>Amount (USD)</span><span id="s-usd">—</span></div>
+        <div class="summary-row"><span>Amount (KES)</span><span id="s-kes">—</span></div>
+        <div class="summary-row"><span>Exchange Rate</span><span>1 USD = 130 KES</span></div>
+        <div class="summary-row"><span>M-Pesa Fee</span><span style="color:var(--green)">FREE</span></div>
+        <div class="summary-row total"><span>You Receive</span><span id="s-recv">—</span></div>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+
+      <button class="btn-mpesa" id="depositBtn" onclick="handleDeposit()" style="margin-top:18px;">
+        <span class="btn-icon">📲</span>
+        <span>
+          Send M-Pesa STK Push
+          <span class="btn-sub">You will receive a prompt on your phone</span>
+        </span>
+      </button>
+
+      <div class="secure-note">
+        <span class="lock">🔒</span>
+        Secured by Safaricom M-Pesa &nbsp;·&nbsp; SSL 256-bit encrypted &nbsp;·&nbsp; No fees
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- Modal -->
+<div class="overlay" id="stkOverlay">
+  <div class="modal">
+
+    <!-- Waiting / polling -->
+    <div id="stateWaiting">
+      <div class="spinner-ring"></div>
+      <div class="modal-title">STK Push Sent!</div>
+      <div class="modal-sub">
+        A payment request has been sent to<br/>
+        <strong id="modal-phone">+254 7XX XXX XXX</strong><br/><br/>
+        Check your phone and enter your M-Pesa PIN to complete the deposit.
+      </div>
+      <div class="pin-hint">⚡ Enter your M-Pesa PIN on your phone now</div>
+      <div class="poll-status" id="pollStatus">Checking status... <span id="pollCount">0</span>s</div>
+      <button class="modal-close" onclick="cancelDeposit()">Cancel Request</button>
+    </div>
+
+    <!-- Success -->
+    <div id="stateSuccess" style="display:none">
+      <div class="success-check">✅</div>
+      <div class="modal-title" style="color:var(--gold)">Deposit Confirmed!</div>
+      <div class="success-amount" id="modal-success-amt">$0.00</div>
+      <div class="modal-sub">Your account has been credited.<br/><strong>Start trading now!</strong></div>
+      <button class="btn-done" onclick="location.href='trade.html'">Go to Trading Dashboard</button>
+    </div>
+
+    <!-- Failed -->
+    <div id="stateFailed" style="display:none">
+      <div class="fail-icon">❌</div>
+      <div class="modal-title" style="color:var(--red)">Deposit Failed</div>
+      <div class="modal-sub" id="failReason">The payment was not completed.<br/>Please try again.</div>
+      <button class="btn-done" style="background:linear-gradient(135deg,#ff3d57,#ff6b7a);color:#fff;" onclick="closeModal()">Try Again</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+
+
+/* ── Amount sync ── */
+function syncAmount(from) {
+  const usdEl = document.getElementById('amountUSD');
+  const kesEl = document.getElementById('amountKES');
+  if (from === 'usd') {
+    const v = parseFloat(usdEl.value) || 0;
+    kesEl.value = v ? (v * RATE).toFixed(2) : '';
+  } else {
+    const v = parseFloat(kesEl.value) || 0;
+    usdEl.value = v ? (v / RATE).toFixed(2) : '';
+  }
+  updateSummary();
+}
+
+function setAmt(usd) {
+  document.getElementById('amountUSD').value = usd;
+  document.getElementById('amountKES').value = (usd * RATE).toFixed(2);
+  document.querySelectorAll('.preset').forEach(p => p.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  updateSummary();
+  hideError();
+}
+
+function updateSummary() {
+  const usd = parseFloat(document.getElementById('amountUSD').value) || 0;
+  const kes = parseFloat(document.getElementById('amountKES').value) || 0;
+  const box = document.getElementById('summaryBox');
+  if (usd > 0) {
+    box.style.display = 'block';
+    document.getElementById('s-usd').textContent  = '$' + usd.toFixed(2);
+    document.getElementById('s-kes').textContent  = 'KES ' + kes.toFixed(2);
+    document.getElementById('s-recv').textContent = '$' + usd.toFixed(2);
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+/* ── Error helpers ── */
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '⚠️ ' + msg;
+  el.style.display = 'block';
+}
+function hideError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+/* ── Main deposit handler ── */
+async function handleDeposit() {
+  hideError();
+  const usd   = parseFloat(document.getElementById('amountUSD').value) || 0;
+  const phone = document.getElementById('phoneInput').value.replace(/\s/g, '');
+
+  if (usd < 1)        { showError('Minimum deposit is $1.00'); shakeField('amountUSD'); return; }
+  if (phone.length < 9) { showError('Enter a valid Safaricom number (9 digits)'); shakeField('phoneInput'); return; }
+
+  const btn = document.getElementById('depositBtn');
+  btn.disabled = true;
+
+  try {
+    // Call real backend via api.js
+    const fullPhone = '+254' + phone;
+    const result = await WalletAPI.deposit(usd, 'USD', fullPhone, 'MPESA');
+
+    activeTransactionId = result.transactionId;
+
+    // Show modal
+    document.getElementById('modal-phone').textContent = '+254 ' + phone;
+    document.getElementById('stateWaiting').style.display = '';
+    document.getElementById('stateSuccess').style.display = 'none';
+    document.getElementById('stateFailed').style.display  = 'none';
+    document.getElementById('stkOverlay').classList.add('show');
+
+    // Start polling
+    pollSeconds = 0;
+    startPolling(usd);
+
+  } catch (err) {
+    showError(err.message || 'Failed to initiate deposit. Please try again.');
+    btn.disabled = false;
+  }
+}
+
+/* ── Poll deposit status ── */
+function startPolling(usdAmount) {
+  pollTimer = setInterval(async () => {
+    pollSeconds++;
+    document.getElementById('pollCount').textContent = pollSeconds;
+
+    // Stop polling after 90 seconds (timeout)
+    if (pollSeconds >= 90) {
+      clearInterval(pollTimer);
+      showFailed('Payment timed out. If you were charged, contact support.');
+      return;
+    }
+
+    try {
+      const status = await WalletAPI.checkDepositStatus(activeTransactionId);
+
+      if (status.status === 'COMPLETED') {
+        clearInterval(pollTimer);
+        document.getElementById('stateWaiting').style.display = 'none';
+        document.getElementById('modal-success-amt').textContent = '$' + usdAmount.toFixed(2);
+        document.getElementById('stateSuccess').style.display = '';
+
+      } else if (status.status === 'FAILED' || status.status === 'CANCELLED') {
+        clearInterval(pollTimer);
+        showFailed(status.message || 'Payment was cancelled or failed.');
+      }
+      // PENDING → keep polling
+
+    } catch (err) {
+      // Network blip — keep trying until timeout
+      document.getElementById('pollStatus').innerHTML =
+        'Retrying... <span id="pollCount">' + pollSeconds + '</span>s';
+    }
+  }, 3000); // poll every 3 seconds
+}
+
+function showFailed(reason) {
+  document.getElementById('stateWaiting').style.display = 'none';
+  document.getElementById('failReason').innerHTML = reason + '<br/>Please try again.';
+  document.getElementById('stateFailed').style.display = '';
+}
+
+function cancelDeposit() {
+  clearInterval(pollTimer);
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById('stkOverlay').classList.remove('show');
+  document.getElementById('depositBtn').disabled = false;
+  activeTransactionId = null;
+}
+
+function shakeField(id) {
+  const el = document.getElementById(id);
+  el.style.animation = 'none';
+  el.offsetHeight;
+  el.style.animation = 'shake .4s ease';
+}
+
+/* ── Candle background ── */
+const bg = document.getElementById('candlesBg');
+for (let i = 0; i < 60; i++) {
+  const h = Math.random() * 120 + 20;
+  const wh = Math.random() * 40 + 10;
+  const bull = Math.random() > .45;
+  bg.innerHTML += `
+    <div class="candle ${bull?'bull':'bear'}" style="animation-duration:${2+Math.random()*3}s;animation-delay:${Math.random()*4}s">
+      <div class="candle-wick" style="height:${wh*.3}px"></div>
+      <div class="candle-body" style="height:${h}px"></div>
+      <div class="candle-wick" style="height:${wh*.2}px"></div>
+    </div>`;
+}
+
+/* ── Ticker ── */
+const pairs = [
+  {p:'USD/JPY',v:'149.22',c:'-2.25%',d:'dn'},{p:'AUD/USD',v:'0.6518',c:'+0.21%',d:'up'},
+  {p:'USD/CHF',v:'0.8994',c:'-0.11%',d:'dn'},{p:'EUR/GBP',v:'0.8558',c:'+0.04%',d:'up'},
+  {p:'BTC/USD',v:'67,428',c:'+1.84%',d:'up'},{p:'EUR/USD',v:'1.0821',c:'-0.09%',d:'dn'},
+  {p:'GBP/USD',v:'1.2634',c:'+0.32%',d:'up'},{p:'XAU/USD',v:'2,341',c:'+0.77%',d:'up'},
+];
+const tk = document.getElementById('ticker');
+[...pairs, ...pairs].forEach(({p,v,c,d}) => {
+  tk.innerHTML += `<div class="ticker-item"><span class="pair">${p}</span><span class="price">${v}</span><span class="change ${d}">${d==='up'?'▲':'▼'} ${c}</span></div>`;
+});
+
+/* ── Shake keyframe ── */
+const style = document.createElement('style');
+style.textContent = `@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}`;
+document.head.appendChild(style);
+</script>
+</body>
+</html>
